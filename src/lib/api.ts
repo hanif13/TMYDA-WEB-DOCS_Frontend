@@ -837,6 +837,7 @@ export type SiteSettings = {
         requirePhone: boolean; requireProvince: boolean; conditions: string[];
         questions: { label: string; help: string; required: boolean }[]; approvedMessage: string;
         feeBankName: string; feeAccountName: string; feeAccountNo: string; feeQrUrl: string; feeNote: string;
+        feeLockEnabled?: boolean; feeGraceDays?: number | null; feeEnforceFrom?: string;
     };
 };
 
@@ -912,7 +913,7 @@ export const deleteSiteComment = (id: string) => apiFetch(`/site/comments/${id}`
 
 
 // ─── สมาชิกเว็บไซต์ (ใบสมัคร/อนุมัติ) ─────────────────────
-export type SiteMemberStatus = "unverified" | "pending" | "approved" | "rejected" | "suspended";
+export type SiteMemberStatus = "unverified" | "pending" | "approved" | "rejected" | "suspended" | "cancelled";
 export type SiteMemberRow = {
     id: string; email: string; name: string; province: string | null; birthdate: string | null; status: SiteMemberStatus;
     createdAt: string; submittedAt: string | null; reviewedAt: string | null; reviewedBy: string | null; lastLoginAt: string | null;
@@ -928,7 +929,7 @@ export type SiteEmail = { id: string; to: string; subject: string; kind: string;
 export const fetchSiteMembers = (status: string, q: string) =>
     apiFetch<{ items: SiteMemberRow[]; counts: Partial<Record<SiteMemberStatus, number>> }>(`/site/members?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`);
 export const fetchSiteMember = (id: string) => apiFetch<SiteMemberDetail>(`/site/members/${id}`);
-export const siteMemberAction = (id: string, action: "approve" | "reject" | "suspend" | "reactivate" | "resend-verification", reason?: string) =>
+export const siteMemberAction = (id: string, action: "approve" | "reject" | "suspend" | "cancel" | "reactivate" | "resend-verification", reason?: string) =>
     apiFetch<{ status?: string; emailStatus: string }>(`/site/members/${id}/${action}`, jsonBody("POST", { reason }));
 export const updateSiteMemberNote = (id: string, adminNote: string) => apiFetch(`/site/members/${id}/note`, jsonBody("PUT", { adminNote }));
 export const deleteSiteMember = (id: string) => apiFetch(`/site/members/${id}`, { method: "DELETE" });

@@ -17,6 +17,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: str
     'รอตรวจสอบ': { label: 'รอตรวจสอบ', color: 'text-amber-600', bgColor: 'bg-amber-50 border-amber-200', icon: Clock },
     'อนุมัติ': { label: 'อนุมัติ', color: 'text-emerald-600', bgColor: 'bg-emerald-50 border-emerald-200', icon: CheckCircle2 },
     'ไม่อนุมัติ': { label: 'ไม่อนุมัติ', color: 'text-red-600', bgColor: 'bg-red-50 border-red-200', icon: XCircle },
+    'ยกเลิก': { label: 'ยกเลิกสมาชิก', color: 'text-slate-500', bgColor: 'bg-slate-100 border-slate-200', icon: XCircle },
 };
 
 function StatCard({ title, value, icon: Icon, color, bgColor }: any) {
@@ -246,6 +247,7 @@ export default function MembersPage() {
                         <option value="รอตรวจสอบ">รอตรวจสอบ</option>
                         <option value="อนุมัติ">อนุมัติ</option>
                         <option value="ไม่อนุมัติ">ไม่อนุมัติ</option>
+                        <option value="ยกเลิก">ยกเลิกสมาชิก</option>
                         <option value="slips">มีสลิปค่าบำรุงรอตรวจ</option>
                     </select>
                 </div>

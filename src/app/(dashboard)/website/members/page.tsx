@@ -16,6 +16,7 @@ const STATUS: Record<SiteMemberStatus, { label: string; cls: string }> = {
     rejected: { label: "ไม่ผ่าน", cls: "bg-rose-50 text-rose-700 border-rose-100" },
     suspended: { label: "ระงับ", cls: "bg-slate-200 text-slate-700 border-slate-300" },
     unverified: { label: "ยังไม่ยืนยันอีเมล", cls: "bg-slate-50 text-slate-500 border-slate-200" },
+    cancelled: { label: "ยกเลิกแล้ว", cls: "bg-slate-100 text-slate-500 border-slate-200" },
 };
 const EMAIL_STATUS: Record<string, string> = { sent: "ส่งแล้ว", logged: "บันทึก (โหมดทดสอบ)", failed: "ส่งไม่สำเร็จ" };
 const when = (s: string | null) => (s ? new Date(s).toLocaleString("th-TH", { day: "numeric", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
@@ -39,7 +40,7 @@ const Pill = ({ s }: { s: SiteMemberStatus }) => <span className={`shrink-0 px-2
 function MemberModal({ id, onClose, onChanged, toast }: { id: string; onClose: () => void; onChanged: () => void; toast: Toast }) {
     const canReview = useCanReview();
     const [m, setM] = useState<SiteMemberDetail | null>(null);
-    const [reasonFor, setReasonFor] = useState<"reject" | "suspend" | null>(null);
+    const [reasonFor, setReasonFor] = useState<"reject" | "suspend" | "cancel" | null>(null);
     const [reason, setReason] = useState("");
     const [note, setNote] = useState("");
     const [busy, setBusy] = useState(false);
@@ -51,12 +52,12 @@ function MemberModal({ id, onClose, onChanged, toast }: { id: string; onClose: (
     }, [id]);
     useEffect(() => { load().catch(() => toast("โหลดข้อมูลไม่สำเร็จ", "error")); }, [load, toast]);
 
-    const act = async (action: "approve" | "reject" | "suspend" | "reactivate" | "resend-verification") => {
+    const act = async (action: "approve" | "reject" | "suspend" | "cancel" | "reactivate" | "resend-verification") => {
         setBusy(true);
         try {
             const r = await siteMemberAction(id, action, reason.trim() || undefined);
             const sent = r.emailStatus === "sent" ? "ส่งอีเมลแจ้งผลแล้ว" : r.emailStatus === "logged" ? "บันทึกอีเมลแล้ว (โหมดทดสอบ ไม่ได้ส่งจริง)" : "แต่ส่งอีเมลไม่สำเร็จ";
-            toast(`${{ approve: "อนุมัติแล้ว", reject: "บันทึกว่าไม่ผ่านแล้ว", suspend: "ระงับบัญชีแล้ว", reactivate: "ยกเลิกการระงับแล้ว", "resend-verification": "ส่งลิงก์ยืนยันใหม่แล้ว" }[action]} · ${sent}`, r.emailStatus === "failed" ? "error" : "success");
+            toast(`${{ approve: "อนุมัติแล้ว", reject: "บันทึกว่าไม่ผ่านแล้ว", suspend: "ระงับบัญชีแล้ว", cancel: "ยกเลิกสมาชิกแล้ว", reactivate: "เปิดใช้บัญชีอีกครั้งแล้ว", "resend-verification": "ส่งลิงก์ยืนยันใหม่แล้ว" }[action]} · ${sent}`, r.emailStatus === "failed" ? "error" : "success");
             setReasonFor(null); setReason("");
             await load(); onChanged();
         } catch (e) { toast(errMsg(e, "ทำรายการไม่สำเร็จ"), "error"); }
@@ -110,12 +111,12 @@ function MemberModal({ id, onClose, onChanged, toast }: { id: string; onClose: (
                         <h3 className="text-sm font-bold text-slate-700">การพิจารณา</h3>
                         {reasonFor ? (
                             <div className="space-y-2">
-                                <label htmlFor="reason" className={labelCls}>{reasonFor === "reject" ? "เหตุผลที่ไม่ผ่าน" : "เหตุผลที่ระงับ"} (ผู้สมัครจะเห็นในอีเมล) *</label>
+                                <label htmlFor="reason" className={labelCls}>{reasonFor === "reject" ? "เหตุผลที่ไม่ผ่าน" : reasonFor === "cancel" ? "เหตุผลที่ยกเลิกสมาชิก" : "เหตุผลที่ระงับ"} (ผู้สมัครจะเห็นในอีเมล){reasonFor === "cancel" ? " — ไม่บังคับ" : " *"}</label>
                                 <textarea id="reason" rows={3} value={reason} onChange={e => setReason(e.target.value)} className={`${inputCls} resize-y`} placeholder={reasonFor === "reject" ? "เช่น ข้อมูลไม่ครบ กรุณาระบุจังหวัดและช่องทางที่รู้จักให้ชัดเจน" : "เช่น โพสต์เนื้อหาไม่เหมาะสมซ้ำหลายครั้ง"} />
                                 <div className="flex gap-2">
                                     <button onClick={() => { setReasonFor(null); setReason(""); }} className="px-4 py-2 rounded-xl border text-sm font-semibold text-slate-600">ยกเลิก</button>
-                                    <button disabled={busy || !reason.trim()} onClick={() => act(reasonFor)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold disabled:opacity-50">
-                                        {busy && <Loader2 className="w-4 h-4 animate-spin" />}<Send className="w-4 h-4" />{reasonFor === "reject" ? "ยืนยันไม่ผ่าน และแจ้งทางอีเมล" : "ระงับ และแจ้งทางอีเมล"}
+                                    <button disabled={busy || (reasonFor !== "cancel" && !reason.trim())} onClick={() => act(reasonFor)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold disabled:opacity-50">
+                                        {busy && <Loader2 className="w-4 h-4 animate-spin" />}<Send className="w-4 h-4" />{reasonFor === "reject" ? "ยืนยันไม่ผ่าน และแจ้งทางอีเมล" : reasonFor === "cancel" ? "ยกเลิกสมาชิก และแจ้งทางอีเมล" : "ระงับ และแจ้งทางอีเมล"}
                                     </button>
                                 </div>
                             </div>
@@ -128,7 +129,8 @@ function MemberModal({ id, onClose, onChanged, toast }: { id: string; onClose: (
                                 )}
                                 {m.status === "pending" && <button onClick={() => setReasonFor("reject")} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 text-sm font-semibold hover:bg-rose-50"><XCircle className="w-4 h-4" />ไม่ผ่าน…</button>}
                                 {(m.status === "approved" || m.status === "pending") && <button onClick={() => setReasonFor("suspend")} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50"><Ban className="w-4 h-4" />ระงับบัญชี…</button>}
-                                {m.status === "suspended" && <button disabled={busy} onClick={() => act("reactivate")} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50"><RotateCcw className="w-4 h-4" />ยกเลิกการระงับ</button>}
+                                {(m.status === "approved" || m.status === "pending" || m.status === "suspended") && <button onClick={() => setReasonFor("cancel")} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 text-sm font-semibold hover:bg-rose-50"><XCircle className="w-4 h-4" />ยกเลิกสมาชิก…</button>}
+                                {(m.status === "suspended" || m.status === "cancelled") && <button disabled={busy} onClick={() => act("reactivate")} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50"><RotateCcw className="w-4 h-4" />{m.status === "cancelled" ? "เปิดใช้บัญชีอีกครั้ง" : "ยกเลิกการระงับ"}</button>}
                                 {m.status === "unverified" && <button disabled={busy} onClick={() => act("resend-verification")} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold"><Mail className="w-4 h-4" />ส่งลิงก์ยืนยันอีเมลอีกครั้ง</button>}
                                 <button onClick={() => setDeleting(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-rose-600 text-sm font-semibold hover:bg-rose-50 ml-auto"><Trash2 className="w-4 h-4" />ลบบัญชี</button>
                             </div>
@@ -187,6 +189,14 @@ function ConditionsEditor({ toast }: { toast: Toast }) {
                 <section className={sectionCls}>
                     <SectionTitle title="เงื่อนไขที่ต้องยอมรับเพิ่มเติม" hint="นอกจากข้อบังคับองค์กร ผู้สมัครต้องติ๊กยอมรับทุกข้อ" />
                     <LinesInput label="เงื่อนไข" value={r.conditions} onChange={conditions => set({ conditions })} rows={5} />
+                </section>
+                <section className={sectionCls}>
+                    <SectionTitle title="ล็อกเนื้อหาเมื่อค้างค่าบำรุง" hint="ถ้าเดือนปัจจุบันยังไม่มีการแจ้งชำระ (ส่งสลิปแล้วนับทันที) เกินจำนวนวันนี้ นับจากต้นเดือนหรือวันที่อนุมัติ เนื้อหาสำหรับสมาชิกจะถูกล็อกจนกว่าจะแจ้งชำระ" />
+                    <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={r.feeLockEnabled !== false} onChange={e => set({ feeLockEnabled: e.target.checked })} className="w-4 h-4" />เปิดใช้การล็อกเนื้อหาเมื่อค้างค่าบำรุง</label>
+                    <div className="grid sm:grid-cols-2 gap-4">
+                        <Field label="จำนวนวันผ่อนผัน"><input type="number" min={1} max={60} value={r.feeGraceDays ?? 7} onChange={e => set({ feeGraceDays: e.target.value === "" ? null : Number(e.target.value) })} className={inputCls} /></Field>
+                        <Field label="เริ่มนับตั้งแต่วันที่" hint="สมาชิกเดิมจะถูกล็อกได้ไม่ก่อนวันนี้ + จำนวนวันผ่อนผัน"><input type="date" value={r.feeEnforceFrom ?? ""} onChange={e => set({ feeEnforceFrom: e.target.value })} className={inputCls} /></Field>
+                    </div>
                 </section>
                 <section className={sectionCls}>
                     <SectionTitle title="บัญชีรับค่าบำรุงสมาชิก" hint="แสดงในหน้าโปรไฟล์เมื่อสมาชิกกดชำระค่าบำรุง · เว้นว่าง = ใช้บัญชีเดียวกับหน้าบริจาค" />
@@ -253,7 +263,7 @@ function EmailLog({ toast }: { toast: Toast }) {
     );
 }
 
-const TABS = ["pending", "approved", "rejected", "suspended", "unverified", "all", "conditions", "emails"] as const;
+const TABS = ["pending", "approved", "rejected", "suspended", "cancelled", "unverified", "all", "conditions", "emails"] as const;
 type Key = (typeof TABS)[number];
 
 export default function WebsiteMembersPage() {
@@ -282,6 +292,7 @@ export default function WebsiteMembersPage() {
                 { key: "approved", label: "อนุมัติแล้ว", count: c.approved ?? 0 },
                 { key: "rejected", label: "ไม่ผ่าน", count: c.rejected ?? 0 },
                 { key: "suspended", label: "ระงับ", count: c.suspended ?? 0 },
+                { key: "cancelled", label: "ยกเลิกแล้ว", count: c.cancelled ?? 0 },
                 { key: "unverified", label: "ยังไม่ยืนยันอีเมล", count: c.unverified ?? 0 },
                 { key: "all", label: "ทั้งหมด", count: total },
                 { key: "conditions", label: "เงื่อนไขการสมัคร" },
