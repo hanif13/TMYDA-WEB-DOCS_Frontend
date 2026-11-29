@@ -206,13 +206,6 @@ export async function createAnnualPlan(data: { year: number; thaiYear: number; l
     });
 }
 
-export async function updateAnnualPlan(id: string, data: Partial<{ year: number; thaiYear: number; label: string }>) {
-    return apiFetch<any>(`/projects/plans/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(data),
-    });
-}
-
 export async function deleteAnnualPlan(id: string) {
     return apiFetch<any>(`/projects/plans/${id}`, {
         method: "DELETE",
@@ -439,13 +432,6 @@ export async function updateUser(id: string, data: any) {
     });
 }
 
-export async function updateUserPermissions(id: string, data: { permissions: string[], role: string }) {
-    return apiFetch<any>(`/users/${id}/permissions`, {
-        method: "PATCH",
-        body: JSON.stringify(data),
-    });
-}
-
 /** Take a person out of the working year (account and other years stay). */
 export async function deleteUser(id: string) {
     return apiFetch<any>(`/users/${id}`, {
@@ -610,13 +596,6 @@ export async function deleteTransliteration(id: string) {
     });
 }
 
-export async function bulkDeleteTransliterations(ids: string[]) {
-    return apiFetch<any>('/transliteration/bulk', {
-        method: 'DELETE',
-        body: JSON.stringify({ ids }),
-    });
-}
-
 // ==========================================
 // ACTIVITY LOGS API
 // ==========================================
@@ -738,66 +717,6 @@ export const createMemberAccount = (id: string) =>
     apiFetch<MemberAccount>(`/members/${id}/account`, { method: 'POST' });
 
 // Public API (No Auth) — สำหรับหน้า /register
-export async function registerMember(data: {
-    fullName: string;
-    nickname?: string;
-    birthDate?: string;
-    age?: number;
-    bloodType?: string;
-    address?: string;
-    phoneNumber: string;
-    email?: string;
-    facebook?: string;
-    lineId?: string;
-    emergencyContact?: string;
-    education?: string;
-    institution?: string;
-    fieldOfStudy?: string;
-    occupation?: string;
-    workplace?: string;
-    workProvince?: string;
-    maritalStatus?: string;
-    childrenBoys?: number;
-    childrenGirls?: number;
-    childrenAges?: string;
-    knowFrom?: string;
-    activities?: any;
-    skills?: string;
-    interests?: string;
-    photoFile?: File;
-}) {
-    const url = `${API_BASE}/members/register`;
-    
-    const formData = new FormData();
-
-    // Append all text fields
-    Object.entries(data).forEach(([key, value]) => {
-        if (key === 'photoFile' || value === undefined || value === null) return;
-        if (key === 'activities') {
-            formData.append(key, JSON.stringify(value));
-        } else {
-            formData.append(key, String(value));
-        }
-    });
-
-    // Append photo if provided
-    if (data.photoFile) {
-        formData.append('photo', await compressImage(data.photoFile));
-    }
-
-    const res = await fetch(url, {
-        method: 'POST',
-        body: formData,
-    });
-    if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(`API error ${res.status}: ${errorText}`);
-    }
-    return res.json();
-}
-
-
-
 // ─── เว็บไซต์หลัก (จัดการเว็บไซต์หลัก) ─────────────────────
 export type SiteNews = {
     id: string; slug: string; title: string; department: string;
@@ -1027,7 +946,6 @@ export const fetchMediaChannels = () => apiFetch<MediaChannelGroup[]>("/media-po
 export const fetchMediaReviewCount = () => apiFetch<{ count: number }>("/media-posts/review/count");
 export const createMediaPost = (data: MediaInput) => apiFetch<MediaPost>("/media-posts", { method: "POST", body: JSON.stringify(data) });
 export const updateMediaPost = (id: string, data: Partial<MediaInput>) => apiFetch<MediaPost>(`/media-posts/${id}`, { method: "PATCH", body: JSON.stringify(data) });
-export const submitMediaPost = (id: string) => apiFetch<{ ok: true }>(`/media-posts/${id}/submit`, { method: "POST" });
 export const approveMediaPost = (id: string, note?: string, publishAt?: string) => apiFetch<{ ok: true }>(`/media-posts/${id}/approve`, { method: "POST", body: JSON.stringify({ note, publishAt }) });
 export const returnMediaPost = (id: string, note: string) => apiFetch<{ ok: true }>(`/media-posts/${id}/return`, { method: "POST", body: JSON.stringify({ note }) });
 export const markMediaPublished = (id: string, publishedUrl?: string) => apiFetch<{ ok: true }>(`/media-posts/${id}/published`, { method: "POST", body: JSON.stringify({ publishedUrl }) });
@@ -1054,3 +972,15 @@ export const updateMailing = (id: string, data: MailingInput) => apiFetch<SiteMa
 export const deleteMailing = (id: string) => apiFetch(`/site/mailings/${id}`, { method: "DELETE" });
 export const testMailing = (id: string, to: string) => apiFetch<{ ok: true; status: string }>(`/site/mailings/${id}/test`, jsonBody("POST", { to }));
 export const sendMailing = (id: string) => apiFetch<{ ok: true; total: number }>(`/site/mailings/${id}/send`, jsonBody("POST", {}));
+
+// ─── Automatic member emails (editable text) ───────────────────
+export type EmailTemplateText = { subject: string; title: string; body: string; button: string; footnote: string };
+export type EmailTemplate = {
+    kind: string; label: string; when: string; vars: Record<string, string>; button: string | null;
+    defaults: EmailTemplateText; current: EmailTemplateText; customized: boolean;
+};
+export const fetchEmailTemplates = () => apiFetch<EmailTemplate[]>("/site/email-templates");
+export const saveEmailTemplate = (kind: string, t: EmailTemplateText) => apiFetch<EmailTemplate[]>(`/site/email-templates/${kind}`, jsonBody("PUT", t));
+export const resetEmailTemplate = (kind: string) => apiFetch<EmailTemplate[]>(`/site/email-templates/${kind}`, { method: "DELETE" });
+export const previewEmailTemplate = (kind: string, template: EmailTemplateText) =>
+    apiFetch<{ subject: string; html: string }>("/site/email-templates/preview", jsonBody("POST", { kind, template }));

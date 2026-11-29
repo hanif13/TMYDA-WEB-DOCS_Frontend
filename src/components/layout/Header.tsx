@@ -18,6 +18,7 @@ const breadcrumbMap: Record<string, string> = {
     '/media-review': 'ตรวจงานสื่อประชาสัมพันธ์',
     '/website/home': 'เว็บไซต์หลัก · หน้าแรก & แบนเนอร์',
     '/website/mailings': 'กลุ่มงานสมาชิก · ส่งอีเมลถึงสมาชิก',
+    '/website/email-templates': 'กลุ่มงานสมาชิก · อีเมลอัตโนมัติ',
     '/website/news': 'เว็บไซต์หลัก · ประชาสัมพันธ์ & เนื้อหาศาสนา',
     '/website/announcements': 'เว็บไซต์หลัก · คำประกาศ / แถลงการณ์',
     '/website/about': 'เว็บไซต์หลัก · เกี่ยวกับองค์กร',

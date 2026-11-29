@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { LayoutDashboard, FileText, FolderKanban, Settings, BarChart3, Users, ChevronDown, LogOut, BadgePlus, Bell, Star, BookMarked, CalendarDays, Receipt, KeyRound, UserCircle, Shield, Wallet, ChevronRight, Inbox, Languages, UserPlus, Globe, Newspaper, Megaphone, Building2, MessagesSquare, HandHeart, UserCheck, FileSignature, Mail, UserRound } from 'lucide-react';
+import { LayoutDashboard, FileText, FolderKanban, Settings, BarChart3, Users, ChevronDown, LogOut, BadgePlus, Bell, Star, BookMarked, CalendarDays, Receipt, KeyRound, UserCircle, Shield, Wallet, ChevronRight, Inbox, Languages, UserPlus, Globe, Newspaper, Megaphone, Building2, MessagesSquare, HandHeart, UserCheck, FileSignature, Mail, MailCheck, UserRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useYear } from '@/context/YearContext';
 import { useSession, signOut } from 'next-auth/react';
@@ -44,6 +44,7 @@ const navGroups = [
             { name: 'ข้อมูลสมาชิก', href: '/members', icon: UserPlus, permission: 'members.view' },
             { name: 'บัญชีเว็บ & เงื่อนไขการสมัคร', href: '/website/members', icon: UserCheck, permission: 'site_members.view' },
             { name: 'ส่งอีเมลถึงสมาชิก', href: '/website/mailings', icon: Mail, permission: 'site_members.view' },
+            { name: 'อีเมลอัตโนมัติ (เทมเพลต)', href: '/website/email-templates', icon: MailCheck, permission: 'site_members.view' },
         ],
     },
     {
