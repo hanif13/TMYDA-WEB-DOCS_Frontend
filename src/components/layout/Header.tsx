@@ -4,6 +4,7 @@ import { Menu, ChevronRight, Users } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
+import { useYear } from '@/context/YearContext';
 
 const breadcrumbMap: Record<string, string> = {
     '/': 'Dashboard',
@@ -39,6 +40,7 @@ export function Header({
     const { data: session } = useSession();
     const pageName = breadcrumbMap[pathname] ?? 'หน้าหลัก';
     const user = session?.user as any;
+    const { selectedYear } = useYear();
 
     return (
         <header className="bg-white/90 backdrop-blur-sm border-b border-slate-100 sticky top-0 z-30">
@@ -65,7 +67,7 @@ export function Header({
                         {pathname !== '/' && (
                             <>
                                 <ChevronRight className="w-3.5 h-3.5 text-slate-300 hidden sm:inline" />
-                                <span className="text-slate-800 font-semibold truncate max-w-[120px] md:max-w-none">{pageName}</span>
+                                <span className="text-slate-800 font-semibold truncate max-w-[180px] md:max-w-none">{pageName}</span>
                             </>
                         )}
                     </div>
@@ -73,6 +75,9 @@ export function Header({
 
                 {/* Right side actions */}
                 <div className="flex items-center gap-2">
+                    {selectedYear && (
+                        <span className="md:hidden flex h-8 items-center rounded-full bg-blue-50 px-3 text-sm font-semibold text-blue-700">{selectedYear}</span>
+                    )}
                     {/* User pill */}
                     <div className="flex items-center gap-2 pl-2 ml-2 border-l border-slate-50">
                         <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold shadow uppercase">

@@ -10,7 +10,7 @@ import { useState, useEffect, useRef } from 'react';
 import { hasPermission } from '@/config/permissions';
 
 // Permission-based navigation configuration
-const navGroups = [
+export const navGroups = [
     {
         label: 'หลัก',
         items: [

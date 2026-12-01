@@ -141,3 +141,20 @@ body {
   background: #fee2e2;
   color: #991b1b;
 }
+/* Phones: 16px form text stops iOS zooming on focus; tap targets stay >= 44px; wide content scrolls inside itself */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select { min-height: 44px; }
+  .table-scroll, main table { max-width: 100%; }
+  html, body { overflow-x: hidden; }
+}
+
+/* Phones only: tighter, list-like pages (layout only — content is untouched) */
+@media (max-width: 767px) {
+  main { padding: 0.75rem 0.75rem 6rem; }
+  main h1 { font-size: 1.375rem; line-height: 1.3; }
+  main :is(.rounded-3xl, .rounded-\[2rem\], .rounded-\[28px\]) { border-radius: 1rem; }
+  main .p-8 { padding: 1.25rem; }
+  main .p-6 { padding: 1rem; }
+  main .space-y-8 > :not(:last-child) { margin-bottom: 1.25rem; }
+}

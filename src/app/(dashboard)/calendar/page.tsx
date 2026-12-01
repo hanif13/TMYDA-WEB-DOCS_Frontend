@@ -357,7 +357,7 @@ export default function CalendarPage() {
                     </div>
 
                     {/* Navigation */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-3">
                         <button
                             onClick={() => navigate(-1)}
                             className="p-2 rounded-lg hover:bg-slate-100 transition-colors"
@@ -370,7 +370,7 @@ export default function CalendarPage() {
                         >
                             วันนี้
                         </button>
-                        <h2 className="text-lg font-bold text-slate-800 min-w-[200px] text-center">
+                        <h2 className="text-base sm:text-lg font-bold text-slate-800 min-w-0 flex-1 sm:flex-none sm:min-w-[200px] text-center">
                             {navTitle}
                         </h2>
                         <button
