@@ -70,6 +70,7 @@ export const navGroups = [
         items: [
             { name: 'ผู้ใช้งาน', href: '/users', icon: Users, permission: 'users.view' },
             { name: 'จัดการปีการทำงาน', href: '/settings/years', icon: CalendarDays, permission: 'settings.view' },
+            { name: 'โครงสร้างหน่วยงาน', href: '/settings/structure', icon: Building2, permission: 'settings.view' },
             { name: 'ประวัติการใช้งาน', href: '/activity-logs', icon: LayoutDashboard, permission: 'activity_logs.view' },
         ],
     },

@@ -984,3 +984,19 @@ export const saveEmailTemplate = (kind: string, t: EmailTemplateText) => apiFetc
 export const resetEmailTemplate = (kind: string) => apiFetch<EmailTemplate[]>(`/site/email-templates/${kind}`, { method: "DELETE" });
 export const previewEmailTemplate = (kind: string, template: EmailTemplateText) =>
     apiFetch<{ subject: string; html: string }>("/site/email-templates/preview", jsonBody("POST", { kind, template }));
+
+// ─── ORGANISATION STRUCTURE (units → sub-units, per working year) ──
+export type StructureSub = { id: string; name: string; isActive: boolean; order: number; usage: { projects: number; people: number; total: number } };
+export type StructureUnit = {
+    id: string; name: string; isActive: boolean; order: number; thaiYear: number;
+    usage: { projects: number; documents: number; events: number; transactions: number; committee: number; people: number; total: number };
+    subDepartments: StructureSub[];
+};
+export const fetchStructure = () => apiFetch<{ year: number; departments: StructureUnit[] }>("/departments/structure");
+export const setDepartmentActive = (id: string, isActive: boolean) => apiFetch<any>(`/departments/${id}/active`, { method: "PATCH", body: JSON.stringify({ isActive }) });
+export const deleteDepartmentStrict = (id: string) => apiFetch<any>(`/departments/${id}/strict`, { method: "DELETE" });
+export const addSubDepartment = (deptId: string, name: string) => apiFetch<any>(`/departments/${deptId}/sub-departments`, { method: "POST", body: JSON.stringify({ name }) });
+export const updateSubDepartment = (subId: string, data: { name?: string; isActive?: boolean; order?: number; departmentId?: string }) => apiFetch<any>(`/departments/sub-departments/${subId}`, { method: "PUT", body: JSON.stringify(data) });
+export const deleteSubDepartment = (subId: string) => apiFetch<any>(`/departments/sub-departments/${subId}`, { method: "DELETE" });
+export const reorderSubDepartments = (orders: { id: string; order: number }[]) => apiFetch<any>("/departments/sub-departments/reorder", { method: "PUT", body: JSON.stringify({ orders }) });
+export const copyStructure = (fromYear: number, departmentIds?: string[]) => apiFetch<{ created: number; skipped: number }>("/departments/copy-structure", { method: "POST", body: JSON.stringify({ fromYear, departmentIds }) });

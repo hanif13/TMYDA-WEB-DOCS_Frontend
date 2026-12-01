@@ -14,6 +14,7 @@ const breadcrumbMap: Record<string, string> = {
     '/users': 'ผู้ใช้งาน',
     '/registry': 'ทะเบียนเอกสาร',
     '/settings': 'ตั้งค่า',
+    '/settings/structure': 'โครงสร้างหน่วยงาน',
     '/approvals': 'เอกสารรอพิจารณา',
     '/media-review/calendar': 'ปฏิทินโพสต์',
     '/media-review': 'ตรวจงานสื่อประชาสัมพันธ์',
