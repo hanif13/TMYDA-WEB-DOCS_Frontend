@@ -218,12 +218,13 @@ export function Sidebar({
                 {/* Logo */}
                 <div className="h-20 flex items-center px-5 border-b border-white/5">
                     <div className="flex items-center gap-0.5">
-                        <div className="h-17 w-17 flex items-center justify-center overflow-hidden flex-shrink-0">
-                            <img src="/favicon.ico" alt="Logo" className="w-full h-full object-contain" />
+                        {/* the logo is black, so it sits on a white tile against the dark sidebar */}
+                        <div className="h-12 w-12 mr-2.5 flex items-center justify-center overflow-hidden flex-shrink-0 rounded-xl bg-white p-1">
+                            <img src="/logo-fityatulhaq.png" alt="โลโก้ฟิตยะตุลฮัก" className="w-full h-full object-contain" />
                         </div>
                         <div className="min-w-0">
-                            <p className="text-[10px] font-bold text-white tracking-wide leading-tight truncate">สมาคมพัฒนาเยาวชนมุสลิมไทย</p>
-                            <p className="text-[10px] text-slate-400 leading-tight">Secretariat Office</p>
+                            <p className="text-sm font-bold text-white tracking-wide leading-tight truncate">ฟิตยะตุลฮัก</p>
+                            <p className="text-[11px] text-slate-400 leading-tight">Fityatulhaq Management</p>
                         </div>
                     </div>
                 </div>

@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TMYDA",
-  description: "Web สำหรับบริหารจัดการเอกสารและโครงการ",
+  title: { default: "Fityatulhaq Management", template: "%s | Fityatulhaq Management" },
+  description: "ระบบบริหารจัดการเอกสาร โครงการ และสมาชิกของฟิตยะตุลฮัก",
 };
 
 export default function RootLayout({

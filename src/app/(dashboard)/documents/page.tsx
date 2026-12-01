@@ -696,7 +696,7 @@ function DocumentsPageContent() {
             formData.append("file", file);
             formData.append("name", "Document Request Result");
             formData.append("type", "Request Result");
-            formData.append("department", "Secretariat Office");
+            formData.append("department", "Fityatulhaq Management");
             
             const newDoc = await createDocument(formData);
             await updateDocumentRequest(requestId, { resultDocId: newDoc.id });

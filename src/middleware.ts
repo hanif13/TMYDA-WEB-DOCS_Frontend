@@ -27,6 +27,6 @@ export const config = {
      * - favicon.ico (favicon file)
      * - login (login page)
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|login|register|\\.well-known).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|login|register|\\.well-known|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
   ],
 };

@@ -58,9 +58,9 @@ export default function LoginPage() {
           {/* Logo */}
           <div className="h-40 flex flex-col items-center justify-center mb-6">
             <div className="w-28 h-28 mb-1 overflow-hidden transform hover:scale-110 transition-transform duration-500 cursor-pointer">
-              <img src="/favicon.ico" alt="Logo" className="w-full h-full object-contain" />
+              <img src="/logo-fityatulhaq.png" alt="โลโก้ฟิตยะตุลฮัก" className="w-full h-full object-contain" />
             </div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tighter uppercase text-center px-2">TMYDA Web Secretariat Office</h1>
+            <h1 className="text-xl font-black text-slate-900 tracking-tighter uppercase text-center px-2">Fityatulhaq Management</h1>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -133,7 +133,7 @@ export default function LoginPage() {
 
           <div className="mt-8 text-center border-t border-slate-100 pt-6">
             <p className="text-[10px] text-slate-400 font-medium tracking-tight">
-              © 2026 Thai Muslim Youth Development Association. All rights reserved.
+              © 2026 Fityatulhaq. All rights reserved.
             </p>
           </div>
         </motion.div>
