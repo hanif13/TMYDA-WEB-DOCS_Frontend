@@ -6,6 +6,7 @@ import { toast } from "react-hot-toast";
 import { cn } from "@/lib/utils";
 import { getMediaUrl, RequestStep } from "@/lib/api";
 import { DocRequest } from "@/lib/types";
+import { toScheduleDays } from "./ScheduleField";
 
 // Request detail ("design B"): title and summary on top, approval steps, then the request's
 // fields grouped into numbered sections with a jump menu, and the actions pinned at the bottom.
@@ -44,6 +45,13 @@ const isEmpty = (v: unknown) =>
     v === undefined || v === null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.every(blankRow));
 
 /** Fields of one request, grouped: runs of short fields share a section, each list/table gets its own. */
+/** Schedule days that have at least one filled row, with only those rows. */
+const filledSchedule = (v: unknown) =>
+    Array.isArray(v) && v.length
+        ? toScheduleDays(v).map(d => ({ ...d, rows: d.rows.filter(r => [r.activity, r.speaker, r.note].some(x => x.trim())) })).filter(d => d.rows.length)
+        : [];
+const thDate = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T00:00:00`).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "");
+
 function buildSections(config: DetailField[], values: Record<string, unknown>): Section[] {
     const sections: Section[] = [];
     const signFields: DetailField[] = [];
@@ -56,6 +64,13 @@ function buildSections(config: DetailField[], values: Record<string, unknown>): 
         run = [];
     };
     for (const f of config) {
+        if (f.type === "schedule") {
+            const days = filledSchedule(values[f.key]);
+            if (!days.length) continue;
+            flushRun();
+            sections.push({ id: `s${sections.length}`, title: days.length > 1 ? `${f.label} ${days.length} วัน` : f.label, count: days.reduce((n, d) => n + d.rows.length, 0), fields: [f] });
+            continue;
+        }
         if (isEmpty(values[f.key])) continue;
         if (SIGN_KEYS.has(f.key)) { signFields.push(f); continue; }
         const prev = sections[sections.length - 1];
@@ -75,6 +90,10 @@ function buildSections(config: DetailField[], values: Record<string, unknown>): 
 function sectionText(s: Section, values: Record<string, unknown>) {
     const line = (f: DetailField) => {
         const v = values[f.key];
+        if (f.type === "schedule") {
+            return filledSchedule(v).map((d, i) => [`วันที่ ${i + 1}${d.date ? ` ${thDate(d.date)}` : ""}`,
+                ...d.rows.map(r => `${r.start}-${r.end} น. ${r.activity}${r.speaker ? ` (วิทยากร: ${r.speaker})` : ""}${r.note ? ` — ${r.note}` : ""}`)].join("\n")).join("\n\n");
+        }
         if (f.type === "image-upload") return null;
         if (Array.isArray(v)) {
             const rows = v.map((x, i) => {
@@ -271,6 +290,33 @@ function Value({ f, v }: { f: DetailField; v: unknown }) {
                     ))}
                 </ol>
             );
+        case "schedule": {
+            const days = filledSchedule(v);
+            return (
+                <div className="divide-y divide-slate-100">
+                    {days.map((d, di) => (
+                        <div key={di} className="px-4 py-3 sm:px-5">
+                            {(days.length > 1 || d.date) && (
+                                <p className="mb-2 text-sm font-bold text-slate-800">
+                                    <span className="mr-2 rounded-md bg-blue-600 px-1.5 py-0.5 text-xs text-white">วันที่ {di + 1}</span>{thDate(d.date)}
+                                </p>
+                            )}
+                            <ol className="space-y-1">
+                                {d.rows.map((r, ri) => (
+                                    <li key={ri} className="grid grid-cols-1 gap-0.5 py-1.5 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-4">
+                                        <span className="text-sm font-bold tabular-nums text-blue-700">{r.start}–{r.end} น.</span>
+                                        <span className="min-w-0 text-[15.5px] leading-7 text-slate-800">
+                                            {r.activity || "—"}
+                                            {(r.speaker || r.note) && <span className="block text-sm text-slate-500">{[r.speaker && `วิทยากร: ${r.speaker}`, r.note].filter(Boolean).join(" · ")}</span>}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
         case "number":
             return <span className="tabular-nums">{Number.isFinite(Number(v)) ? Number(v).toLocaleString() : String(v)}</span>;
         case "sum":

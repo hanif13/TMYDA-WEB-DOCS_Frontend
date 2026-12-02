@@ -16,11 +16,12 @@ import { fetchDocumentRequests, createDocumentRequest, updateDocumentRequest, de
 import { useYear } from "@/context/YearContext";
 import UserPicker from "@/components/UserPicker";
 import RequestDetailModal from "./RequestDetailModal";
+import ScheduleField, { blankSchedule } from "./ScheduleField";
 
 type FieldDef = {
     key: string;
     label: string;
-    type?: "text" | "number" | "date" | "user-select" | "select-org" | "select-sub" | "dynamic-list" | "dynamic-plan" | "dynamic-budget" | "evaluation-table" | "image-upload" | "flexible-content" | "dynamic-appointee-list" | "dynamic-table" | "sum";
+    type?: "text" | "number" | "date" | "user-select" | "schedule" | "select-org" | "select-sub" | "dynamic-list" | "dynamic-plan" | "dynamic-budget" | "evaluation-table" | "image-upload" | "flexible-content" | "dynamic-appointee-list" | "dynamic-table" | "sum";
     placeholder?: string;
     isTextarea?: boolean;
     subLabel?: string;
@@ -38,14 +39,6 @@ type FieldDef = {
     totalLabel?: string;
 };
 
-// กำหนดการ: one row per item, rows can be added freely (printed as a table in the project PDFs)
-const SCHEDULE_COLUMNS: { id: string; label: string; type: "text"; grow?: number }[] = [
-    { id: "time", label: "เวลา", type: "text", grow: 0.7 },
-    { id: "activity", label: "กิจกรรม", type: "text", grow: 1.6 },
-    { id: "speaker", label: "วิทยากร (ถ้ามี)", type: "text" },
-    { id: "note", label: "หมายเหตุ", type: "text" },
-];
-
 // ── Form fields per document type ─────────
 const REQUEST_FIELDS: Record<string, FieldDef[]> = {
     project_doc: [
@@ -59,12 +52,12 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
         { key: "objectives", label: "วัตถุประสงค์", type: "dynamic-list", placeholder: "ระบุวัตถุประสงค์โครงการ...", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" },
         { key: "plan", label: "แผนการดำเนินโครงการ", type: "dynamic-plan", placeholder: "ระบุกิจกรรมและเดือนที่ดำเนินงาน" },
         { key: "location", label: "สถานที่การดำเนินงาน", placeholder: "เช่น ศูนย์เยาวชนฯ" },
-        { key: "schedule", label: "กำหนดการ", type: "dynamic-table", optional: true, subLabel: "เพิ่มแถวได้เรื่อยๆ · เว้นว่างได้ถ้าไม่มีกำหนดการ", columns: SCHEDULE_COLUMNS },
         { key: "targetGroups", label: "กลุ่มเป้าหมาย", type: "dynamic-budget", placeholder: "กลุ่มเป้าหมาย", subLabel: "ระบุกลุ่มเป้าหมาย จำนวน และหน่วยนับ (เช่น คน, โรงเรียน)", unitColumn: true, totalLabel: "รวมกลุ่มเป้าหมาย" },
         { key: "budgetSources", label: "แหล่งที่มาของงบประมาณ", type: "dynamic-budget", placeholder: "แหล่งทุน", subLabel: "ระบุแหล่งทุนและจำนวนเงิน (บาท)" },
         { key: "budgetItems", label: "งบประมาณที่ใช้ในโครงการ", type: "dynamic-budget", placeholder: "รายการใช้จ่าย", subLabel: "ระบุรายการจ่ายและจำนวนเงิน (บาท)" },
         { key: "evaluation", label: "การประเมินผล", type: "dynamic-list", placeholder: "เช่น แบบสอบถามความพึงพอใจ", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" },
-        { key: "expectedResult", label: "ผลที่คาดว่าจะได้รับ", type: "dynamic-list", placeholder: "ผลลัพธ์ที่คาดหวัง...", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" }
+        { key: "expectedResult", label: "ผลที่คาดว่าจะได้รับ", type: "dynamic-list", placeholder: "ผลลัพธ์ที่คาดหวัง...", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" },
+        { key: "schedule", label: "กำหนดการ", type: "schedule", optional: true, subLabel: "แยกเป็นวัน · แถวใหม่เริ่มต่อจากเวลาสิ้นสุดของแถวก่อน · เว้นว่างได้ถ้าไม่มีกำหนดการ" }
     ],
     small_project: [
         { key: "projectName", label: "ชื่อโครงการ", placeholder: "เช่น หะละเกาะฮฺประจำเดือน" },
@@ -76,9 +69,9 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
         { key: "participants", label: "ผู้เข้าร่วม", placeholder: "เช่น สมาชิกกลุ่ม 20 คน" },
         { key: "objectives", label: "วัตถุประสงค์", type: "dynamic-list", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" },
         { key: "activities", label: "กิจกรรม", type: "dynamic-list", subLabel: "ลำดับกิจกรรมโดยย่อ" },
-        { key: "schedule", label: "กำหนดการ", type: "dynamic-table", optional: true, subLabel: "เพิ่มแถวได้เรื่อยๆ · เว้นว่างได้ถ้าไม่มีกำหนดการ", columns: SCHEDULE_COLUMNS },
         { key: "budgetItems", label: "งบประมาณ", type: "dynamic-budget", subLabel: "ระบุรายการและจำนวนเงิน (เว้นว่างถ้าไม่ใช้งบ)" },
-        { key: "expectedResult", label: "ผลที่คาดว่าจะได้รับ", type: "dynamic-list", placeholder: "ผลลัพธ์ที่คาดหวัง...", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" }
+        { key: "expectedResult", label: "ผลที่คาดว่าจะได้รับ", type: "dynamic-list", placeholder: "ผลลัพธ์ที่คาดหวัง...", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" },
+        { key: "schedule", label: "กำหนดการ", type: "schedule", optional: true, subLabel: "แยกเป็นวัน · แถวใหม่เริ่มต่อจากเวลาสิ้นสุดของแถวก่อน · เว้นว่างได้ถ้าไม่มีกำหนดการ" }
     ],
     final_report: [
         { key: "projectName", label: "ชื่อโครงการ", placeholder: "เช่น ค่ายร็อบบานีย์ หรือ ค่าย Stand up" },
@@ -966,6 +959,8 @@ function DocumentsPageContent() {
                 }
             } else if (f.type === "sum" || f.type === "number") {
                 initialFields[f.key] = 0;
+            } else if (f.type === "schedule") {
+                initialFields[f.key] = blankSchedule();
             }
         });
         setRequestFields(initialFields);
@@ -1524,6 +1519,13 @@ function DocumentsPageContent() {
                                                                     ))}
                                                                 </div>
                                                             </div>
+                                                        );
+                                                    }
+
+                                                    if (f.type === "schedule") {
+                                                        return (
+                                                            <ScheduleField key={f.key} value={value} disabled={f.readonly} label={f.label} subLabel={f.subLabel}
+                                                                onChange={days => setField(f.key, JSON.stringify(days))} />
                                                         );
                                                     }
 
