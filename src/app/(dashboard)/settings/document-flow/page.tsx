@@ -1,174 +1,240 @@
 "use client";
 
-// ตั้งค่าการอนุมัติเอกสาร — SUPER_ADMIN chooses, per document type, the approval steps (order,
-// PDF box title, which units may approve) and which units' signers may sign letters.
-// Stored by the backend (lib/docflow-config.ts); applies to requests submitted after saving.
+// ตั้งค่าการอนุมัติเอกสาร — SUPER_ADMIN only, per working year. Who approves each step and who may
+// sign letters is chosen from the year's positions (unit → position, as set in โครงสร้างหน่วยงาน),
+// because each year's structure can differ. A year with nothing saved uses the original
+// permission-based flow. Stored by the backend in lib/docflow-config.ts.
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "react-hot-toast";
-import { ArrowDown, ArrowUp, Building2, FileSignature, Info, Loader, Plus, RotateCcw, Save, ShieldAlert, Trash2, Workflow } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Crown, FileSignature, Info, Loader, Plus, RotateCcw, Save, ShieldAlert, Trash2, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useYear } from "@/context/YearContext";
-import { apiErrorMessage, fetchFlowSettings, fetchStructure, saveFlowSettings, type FlowSettings, type FlowStep, type FlowTypeConf } from "@/lib/api";
+import {
+    apiErrorMessage, fetchFlowSettings, resetFlowSettings, saveFlowSettings,
+    type FlowConfig, type FlowPosition, type FlowSettings, type FlowStep, type FlowTypeConf,
+} from "@/lib/api";
 
-type Config = Record<string, FlowTypeConf>;
+type Unit = { name: string; positions: string[] };
+const newKey = () => `p_${Math.random().toString(36).slice(2, 10)}`;
+const has = (list: FlowPosition[], unit: string, position: string) => list.some(p => p.unit === unit && p.position === position);
 
-/** Unit chips: none picked = every unit. */
-function UnitPicker({ units, value, onChange, disabled }: { units: string[]; value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
-    const toggle = (u: string) => onChange(value.includes(u) ? value.filter(x => x !== u) : [...value, u]);
-    const unknown = value.filter(v => !units.includes(v)); // set in another year, still kept
+/** Positions of the year, grouped by unit; picked ones are blue. */
+function PositionPicker({ units, value, onChange, emptyText }: { units: Unit[]; value: FlowPosition[]; onChange: (v: FlowPosition[]) => void; emptyText: string }) {
+    const toggle = (unit: string, position: string) =>
+        onChange(has(value, unit, position) ? value.filter(p => !(p.unit === unit && p.position === position)) : [...value, { unit, position }]);
+    // picked in a year whose structure has since changed: still shown so it can be removed
+    const missing = value.filter(p => !units.some(u => u.name === p.unit && u.positions.includes(p.position)));
     return (
-        <div className="flex flex-wrap gap-1.5">
-            <span className={cn("rounded-full border px-2.5 py-1 text-xs font-semibold", value.length ? "border-slate-200 text-slate-400" : "border-emerald-300 bg-emerald-50 text-emerald-700")}>
-                {value.length ? "เฉพาะหน่วยงานที่เลือก" : "ทุกหน่วยงาน"}
-            </span>
-            {[...units, ...unknown].map(u => (
-                <button key={u} type="button" disabled={disabled} onClick={() => toggle(u)} aria-pressed={value.includes(u)}
-                    className={cn("rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-60",
-                        value.includes(u) ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-blue-300")}>
-                    {u}
-                </button>
+        <div className="space-y-2">
+            {!value.length && <p className="text-xs font-semibold text-emerald-700">{emptyText}</p>}
+            {units.map(u => (
+                <div key={u.name} className="flex flex-col gap-1 sm:flex-row sm:items-start">
+                    <span className="w-48 shrink-0 pt-1 text-xs font-bold text-slate-600">{u.name}</span>
+                    <div className="flex flex-wrap gap-1.5">
+                        {u.positions.length ? u.positions.map(p => (
+                            <button key={p} type="button" onClick={() => toggle(u.name, p)} aria-pressed={has(value, u.name, p)}
+                                className={cn("rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
+                                    has(value, u.name, p) ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-blue-300")}>
+                                {p}
+                            </button>
+                        )) : <span className="pt-1 text-xs text-slate-400">ยังไม่มีตำแหน่งในหน่วยนี้</span>}
+                    </div>
+                </div>
             ))}
+            {missing.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-amber-700">ไม่มีในโครงสร้างปีนี้แล้ว:</span>
+                    {missing.map(p => (
+                        <button key={`${p.unit}/${p.position}`} type="button" onClick={() => toggle(p.unit, p.position)} title="กดเพื่อเอาออก"
+                            className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">{p.unit} · {p.position} ✕</button>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
 
 export default function DocumentFlowPage() {
     const { data: session } = useSession();
-    const { selectedYear } = useYear();
+    const { selectedYear, plans } = useYear();
     const isSuper = (session?.user as { role?: string } | undefined)?.role === "SUPER_ADMIN";
 
     const [data, setData] = useState<FlowSettings | null>(null);
-    const [config, setConfig] = useState<Config>({});
-    const [units, setUnits] = useState<string[]>([]);
-    const [saving, setSaving] = useState(false);
-    const [loading, setLoading] = useState(true);
+    const [config, setConfig] = useState<FlowConfig | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [copyFrom, setCopyFrom] = useState<number | "">("");
 
-    useEffect(() => {
-        if (!isSuper) return;
-        fetchFlowSettings().then(d => { setData(d); setConfig(d.config); }).catch(e => toast.error(apiErrorMessage(e, "โหลดการตั้งค่าไม่สำเร็จ"))).finally(() => setLoading(false));
-    }, [isSuper]);
     useEffect(() => {
         if (!isSuper || !selectedYear) return;
-        fetchStructure().then(s => setUnits(s.departments.filter(d => d.isActive).map(d => d.name))).catch(() => setUnits([]));
+        fetchFlowSettings(selectedYear).then(d => { setData(d); setConfig(d.config); }).catch(e => toast.error(apiErrorMessage(e, "โหลดการตั้งค่าไม่สำเร็จ")));
     }, [isSuper, selectedYear]);
 
-    const dirty = useMemo(() => !!data && JSON.stringify(config) !== JSON.stringify(data.config), [config, data]);
-    const label = (type: string) => data?.types.find(t => t.id === type)?.label ?? type;
-    const roleLabel = (role: string) => data?.roles.find(r => r.role === role)?.label ?? role;
-    const byMode = (mode: FlowTypeConf["mode"]) => Object.keys(config).filter(t => config[t].mode === mode);
-
-    const setType = (type: string, next: FlowTypeConf) => setConfig(c => ({ ...c, [type]: next }));
-    const setSteps = (type: string, steps: FlowStep[]) => setType(type, { ...config[type], steps });
-    const move = (type: string, i: number, d: number) => {
-        const steps = [...config[type].steps];
-        const j = i + d;
-        if (j < 0 || j >= steps.length) return;
-        [steps[i], steps[j]] = [steps[j], steps[i]];
-        setSteps(type, steps);
-    };
-
-    const save = async () => {
-        setSaving(true);
-        try {
-            const d = await saveFlowSettings(config);
-            setData(d); setConfig(d.config);
-            toast.success("บันทึกการตั้งค่าการอนุมัติแล้ว");
-        } catch (e) {
-            toast.error(apiErrorMessage(e, "บันทึกไม่สำเร็จ"));
-        } finally { setSaving(false); }
-    };
+    const dirty = useMemo(() => !!data && !!config && JSON.stringify(config) !== JSON.stringify(data.config), [config, data]);
+    const otherYears = useMemo(() => Array.from(new Set([...(data?.savedYears ?? []), ...plans.map((p: { thaiYear: number }) => p.thaiYear)])).filter(y => y !== selectedYear).sort((a, b) => b - a), [data, plans, selectedYear]);
 
     if (!isSuper) {
         return (
             <div className="mx-auto max-w-xl py-20 text-center">
                 <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-amber-500" />
                 <h1 className="text-lg font-bold text-slate-800">เฉพาะผู้ดูแลระบบสูงสุด (Super Admin)</h1>
-                <p className="mt-1 text-sm text-slate-500">หน้านี้ใช้ตั้งค่าว่าเอกสารแต่ละประเภทต้องผ่านการอนุมัติของใคร</p>
+                <p className="mt-1 text-sm text-slate-500">หน้านี้ใช้ตั้งค่าว่าเอกสารแต่ละประเภทต้องผ่านการอนุมัติของตำแหน่งใด</p>
             </div>
         );
     }
-    if (loading || !data) return <div className="flex justify-center py-20"><Loader className="h-6 w-6 animate-spin text-slate-400" /></div>;
+    if (!data || !config || !selectedYear || data.year !== selectedYear) return <div className="flex justify-center py-20"><Loader className="h-6 w-6 animate-spin text-slate-400" /></div>;
+
+    const units = data.units;
+    const label = (type: string) => data.types.find(t => t.id === type)?.label ?? type;
+    const roleLabel = (role?: string) => data.roles.find(r => r.role === role)?.label ?? role ?? "";
+    const typesOf = (mode: FlowTypeConf["mode"]) => Object.keys(config.types).filter(t => config.types[t].mode === mode);
+    const setType = (type: string, next: FlowTypeConf) => setConfig(c => c && ({ ...c, types: { ...c.types, [type]: next } }));
+    const setSteps = (type: string, steps: FlowStep[]) => setType(type, { ...config.types[type], steps });
+    const setStep = (type: string, i: number, patch: Partial<FlowStep>) => setSteps(type, config.types[type].steps.map((x, k) => (k === i ? { ...x, ...patch } : x)));
+    const move = (type: string, i: number, d: number) => {
+        const steps = [...config.types[type].steps];
+        const j = i + d;
+        if (j < 0 || j >= steps.length || steps[j].key === "transfer" || steps[i].key === "transfer") return;
+        [steps[i], steps[j]] = [steps[j], steps[i]];
+        setSteps(type, steps);
+    };
+
+    const run = async (fn: () => Promise<FlowSettings>, ok: string) => {
+        setBusy(true);
+        try { const d = await fn(); setData(d); setConfig(d.config); toast.success(ok); }
+        catch (e) { toast.error(apiErrorMessage(e, "ดำเนินการไม่สำเร็จ")); }
+        finally { setBusy(false); }
+    };
+    const copyYear = async () => {
+        if (!copyFrom) return;
+        try { const d = await fetchFlowSettings(copyFrom); setConfig(d.config); toast.success(`คัดลอกการตั้งค่าจากปี ${copyFrom} แล้ว ตรวจตำแหน่งแล้วกดบันทึก`); }
+        catch (e) { toast.error(apiErrorMessage(e, "โหลดการตั้งค่าปีนั้นไม่สำเร็จ")); }
+    };
 
     return (
         <div className="mx-auto max-w-5xl space-y-8 pb-28">
-            <header>
-                <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800"><Workflow className="h-6 w-6 text-blue-600" />ตั้งค่าการอนุมัติเอกสาร</h1>
-                <p className="mt-1 text-sm text-slate-500">กำหนดว่าเอกสารแต่ละประเภทต้องผ่านการอนุมัติของตำแหน่งใด ตามลำดับใด และหน่วยงานใดอนุมัติ/ลงนามได้ · แก้ได้เฉพาะ Super Admin</p>
-                <p className="mt-3 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs text-blue-800">
+            <header className="space-y-3">
+                <div>
+                    <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800"><Workflow className="h-6 w-6 text-blue-600" />ตั้งค่าการอนุมัติเอกสาร · ปี {selectedYear}</h1>
+                    <p className="mt-1 text-sm text-slate-500">กำหนดว่าเอกสารแต่ละประเภทต้องผ่านการอนุมัติของตำแหน่งใด ตามลำดับใด และตำแหน่งใดลงนามได้ · ตำแหน่งมาจากหน้า โครงสร้างหน่วยงาน ของปีนี้ · แก้ได้เฉพาะ Super Admin</p>
+                </div>
+                <div className={cn("flex items-start gap-2 rounded-xl border p-3 text-xs", data.saved ? "border-blue-100 bg-blue-50/60 text-blue-800" : "border-amber-200 bg-amber-50 text-amber-800")}>
                     <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>ใครอนุมัติขั้นไหนได้ ขึ้นกับสิทธิ์ของผู้ใช้ในปีการทำงาน (หน้า ผู้ใช้งาน → สิทธิ์ &quot;อนุมัติขั้น…&quot;) ส่วนหน้านี้กำหนดลำดับขั้นและจำกัดหน่วยงาน · ลำดับขั้นที่เปลี่ยนจะใช้กับคำขอที่ส่งหลังบันทึก ส่วนการจำกัดหน่วยงานมีผลทันที</span>
-                </p>
+                    <span>{data.saved
+                        ? "ปีนี้ใช้การตั้งค่าในหน้านี้ · ลำดับขั้นที่เปลี่ยนใช้กับคำขอที่ส่งหลังบันทึก ส่วนผู้อนุมัติของแต่ละขั้นมีผลทันที"
+                        : "ปีนี้ยังไม่ได้ตั้งค่า จึงใช้แบบเดิม: ผู้อนุมัติแต่ละขั้นคือผู้ที่มีสิทธิ์ \"อนุมัติขั้น…\" ในหน้าผู้ใช้งาน · ตั้งค่าตำแหน่งด้านล่างแล้วกดบันทึกเพื่อเริ่มใช้"}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <select value={copyFrom} onChange={e => setCopyFrom(e.target.value ? Number(e.target.value) : "")} aria-label="คัดลอกจากปี"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+                        <option value="">คัดลอกการตั้งค่าจากปี…</option>
+                        {otherYears.map(y => <option key={y} value={y}>ปี {y}{data.savedYears.includes(y) ? "" : " (แบบเดิม)"}</option>)}
+                    </select>
+                    <button type="button" disabled={!copyFrom} onClick={copyYear} className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40"><Copy className="h-4 w-4" />คัดลอก</button>
+                    {data.saved && (
+                        <button type="button" disabled={busy} onClick={() => { if (confirm(`กลับไปใช้แบบเดิม (ตามสิทธิ์ผู้ใช้) สำหรับปี ${selectedYear}?`)) run(() => resetFlowSettings(selectedYear), "กลับไปใช้แบบเดิมแล้ว"); }}
+                            className="ml-auto flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 hover:text-rose-600"><RotateCcw className="h-4 w-4" />กลับไปใช้แบบเดิมทั้งปี</button>
+                    )}
+                </div>
             </header>
+
+            {/* ── Unit heads ── */}
+            <section className="space-y-3">
+                <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-500"><Crown className="h-4 w-4" />ตำแหน่งหัวหน้าหน่วยงาน</h2>
+                <p className="text-xs text-slate-500">ใช้กับขั้น &quot;หัวหน้าหน่วยงานของผู้ขอ&quot; · หน่วยที่ไม่ได้เลือก จะใช้ผู้มีสิทธิ์ &quot;อนุมัติขั้นหัวหน้าหน่วย&quot; ในหน่วยนั้นแทน</p>
+                <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    {units.map(u => {
+                        const picked = config.unitHeads[u.name] ?? [];
+                        const set = (list: string[]) => setConfig(c => c && ({ ...c, unitHeads: { ...c.unitHeads, [u.name]: list } }));
+                        return (
+                            <div key={u.name} className="flex flex-col gap-1 border-b border-slate-50 pb-2 last:border-0 last:pb-0 sm:flex-row sm:items-start">
+                                <span className="w-48 shrink-0 pt-1 text-sm font-bold text-slate-700">{u.name}</span>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {u.positions.map(p => (
+                                        <button key={p} type="button" aria-pressed={picked.includes(p)} onClick={() => set(picked.includes(p) ? picked.filter(x => x !== p) : [...picked, p])}
+                                            className={cn("rounded-full border px-2.5 py-1 text-xs font-semibold", picked.includes(p) ? "border-violet-600 bg-violet-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-violet-300")}>{p}</button>
+                                    ))}
+                                    {!u.positions.length && <span className="pt-1 text-xs text-slate-400">ยังไม่มีตำแหน่งในหน่วยนี้</span>}
+                                </div>
+                            </div>
+                        );
+                    })}
+                    {!units.length && <p className="text-sm text-slate-400">ปีนี้ยังไม่มีโครงสร้างหน่วยงาน — ตั้งค่าที่หน้า โครงสร้างหน่วยงาน ก่อน</p>}
+                </div>
+            </section>
 
             {/* ── Approval chains ── */}
             <section className="space-y-4">
                 <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-500"><Workflow className="h-4 w-4" />เอกสารที่ต้องผ่านลำดับการอนุมัติ</h2>
-                {byMode("chain").map(type => {
-                    const conf = config[type];
-                    const unused = data.roles.filter(r => !conf.steps.some(s => s.role === r.role));
+                {typesOf("chain").map(type => {
+                    const conf = config.types[type];
+                    const hasHead = conf.steps.some(s => s.key === "unit_head");
+                    const hasTransfer = conf.steps.some(s => s.key === "transfer");
+                    const add = (step: FlowStep) => {
+                        const t = conf.steps.findIndex(s => s.key === "transfer");
+                        setSteps(type, step.key === "transfer" || t === -1 ? [...conf.steps, step] : [...conf.steps.slice(0, t), step, ...conf.steps.slice(t)]);
+                    };
                     return (
                         <article key={type} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <h3 className="font-bold text-slate-800">{label(type)}</h3>
-                                <button type="button" onClick={() => setType(type, data.defaults[type])}
-                                    className="flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800"><RotateCcw className="h-3.5 w-3.5" />คืนค่าเริ่มต้น</button>
+                                <button type="button" onClick={() => setType(type, data.defaults[type])} className="flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800"><RotateCcw className="h-3.5 w-3.5" />ค่าเริ่มต้น</button>
                             </div>
-                            <p className="mb-3 text-xs text-slate-500">ลำดับ: <b className="text-slate-700">{conf.steps.map(s => roleLabel(s.role)).join(" → ") || "-"}</b></p>
+                            <p className="mb-3 text-xs text-slate-500">ลำดับ: <b className="text-slate-700">{conf.steps.map(s => s.title).join(" → ")}</b></p>
                             <ol className="space-y-3">
-                                {conf.steps.map((st, i) => (
-                                    <li key={st.role} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">{i + 1}</span>
-                                            <select value={st.role} aria-label="ตำแหน่งที่อนุมัติ"
-                                                onChange={e => {
-                                                    const role = e.target.value;
-                                                    const def = data.roles.find(r => r.role === role);
-                                                    setSteps(type, conf.steps.map((x, k) => k === i ? { role, title: def?.defaultTitle ?? x.title, departments: role === "unit_head" ? [] : x.departments } : x));
-                                                }}
-                                                className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-blue-400">
-                                                {[st.role, ...unused.map(r => r.role)].map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
-                                            </select>
-                                            <div className="flex items-center gap-0.5">
-                                                <button type="button" onClick={() => move(type, i, -1)} disabled={i === 0} aria-label="เลื่อนขึ้น" className="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-slate-700 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
-                                                <button type="button" onClick={() => move(type, i, 1)} disabled={i === conf.steps.length - 1} aria-label="เลื่อนลง" className="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-slate-700 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
-                                                <button type="button" onClick={() => setSteps(type, conf.steps.filter((_, k) => k !== i))} disabled={conf.steps.length <= 1} aria-label="ลบขั้นนี้" className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
+                                {conf.steps.map((st, i) => {
+                                    const isTransfer = st.key === "transfer";
+                                    return (
+                                        <li key={st.key} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">{i + 1}</span>
+                                                {isTransfer
+                                                    ? <span className="flex-1 text-sm font-bold text-slate-700">โอนเงินและแนบสลิป <span className="font-normal text-slate-400">(ขั้นสุดท้ายเสมอ ไม่มีช่องลงนาม)</span></span>
+                                                    : <input value={st.title} aria-label="หัวข้อช่องลงนามใน PDF" onChange={e => setStep(type, i, { title: e.target.value })}
+                                                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-blue-400" />}
+                                                <div className="flex items-center gap-0.5">
+                                                    <button type="button" onClick={() => move(type, i, -1)} disabled={i === 0 || isTransfer} aria-label="เลื่อนขึ้น" className="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-slate-700 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
+                                                    <button type="button" onClick={() => move(type, i, 1)} disabled={i === conf.steps.length - 1 || isTransfer} aria-label="เลื่อนลง" className="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-slate-700 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
+                                                    <button type="button" onClick={() => setSteps(type, conf.steps.filter((_, k) => k !== i))} disabled={conf.steps.length <= 1} aria-label="ลบขั้นนี้" className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
+                                                </div>
                                             </div>
-                                        </div>
-                                        {st.role !== "transfer" && (
-                                            <label className="mt-2 block">
-                                                <span className="text-[11px] font-semibold text-slate-500">หัวข้อช่องลงนามในเอกสาร PDF</span>
-                                                <input value={st.title} onChange={e => setSteps(type, conf.steps.map((x, k) => k === i ? { ...x, title: e.target.value } : x))}
-                                                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400" />
-                                            </label>
-                                        )}
-                                        <div className="mt-2">
-                                            <p className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-500"><Building2 className="h-3.5 w-3.5" />หน่วยงานที่อนุมัติขั้นนี้ได้</p>
-                                            {st.role === "unit_head"
-                                                ? <p className="text-xs text-slate-500">หัวหน้าหน่วยงานเดียวกับผู้ขอเอกสารเสมอ</p>
-                                                : <UnitPicker units={units} value={st.departments} onChange={v => setSteps(type, conf.steps.map((x, k) => k === i ? { ...x, departments: v } : x))} />}
-                                        </div>
-                                    </li>
-                                ))}
+                                            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                                                <span className="text-xs font-semibold text-slate-500">ผู้อนุมัติ:</span>
+                                                {st.key === "unit_head"
+                                                    ? <span className="text-xs font-semibold text-violet-700">หัวหน้าหน่วยงานของผู้ขอ (ตามตำแหน่งหัวหน้าหน่วยด้านบน)</span>
+                                                    : (
+                                                        <select value={st.by === "positions" ? "positions" : `role:${st.role}`} aria-label="ผู้อนุมัติขั้นนี้"
+                                                            onChange={e => {
+                                                                const v = e.target.value;
+                                                                if (v === "positions") setStep(type, i, { by: "positions", key: isTransfer ? "transfer" : st.by === "positions" ? st.key : newKey(), role: undefined });
+                                                                else { const role = v.slice(5); setStep(type, i, { by: "role", role, key: isTransfer ? "transfer" : role, positions: [] }); }
+                                                            }}
+                                                            className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold">
+                                                            <option value="positions">ตำแหน่งที่เลือก</option>
+                                                            {data.roles.filter(r => isTransfer ? r.role === "transfer" : r.role !== "transfer")
+                                                                .filter(r => r.role === st.role || isTransfer || !conf.steps.some(x => x.by === "role" && x.role === r.role))
+                                                                .map(r => <option key={r.role} value={`role:${r.role}`}>แบบเดิม: {r.label}</option>)}
+                                                        </select>
+                                                    )}
+                                            </div>
+                                            {st.by === "positions" && (
+                                                <div className="mt-2 rounded-lg border border-slate-100 bg-white p-2.5">
+                                                    <PositionPicker units={units} value={st.positions} onChange={v => setStep(type, i, { positions: v })} emptyText="เลือกตำแหน่งที่อนุมัติขั้นนี้ได้อย่างน้อย 1 ตำแหน่ง" />
+                                                </div>
+                                            )}
+                                            {st.by === "role" && <p className="mt-1 text-[11px] text-slate-400">{roleLabel(st.role)}</p>}
+                                        </li>
+                                    );
+                                })}
                             </ol>
-                            {unused.length > 0 && (
-                                <div className="mt-3 flex items-center gap-2">
-                                    <Plus className="h-4 w-4 text-blue-600" />
-                                    <select value="" aria-label="เพิ่มขั้นอนุมัติ"
-                                        onChange={e => {
-                                            const def = data.roles.find(r => r.role === e.target.value);
-                                            if (!def) return;
-                                            const step = { role: def.role, title: def.defaultTitle, departments: [] };
-                                            // the transfer step always comes last
-                                            const t = conf.steps.findIndex(s => s.role === "transfer");
-                                            setSteps(type, def.role === "transfer" || t === -1 ? [...conf.steps, step] : [...conf.steps.slice(0, t), step, ...conf.steps.slice(t)]);
-                                        }}
-                                        className="rounded-lg border border-dashed border-blue-300 bg-white px-3 py-2 text-sm font-semibold text-blue-700 outline-none">
-                                        <option value="" disabled>เพิ่มขั้นอนุมัติ…</option>
-                                        {unused.map(r => <option key={r.role} value={r.role}>{r.label}</option>)}
-                                    </select>
-                                </div>
-                            )}
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                <button type="button" onClick={() => add({ key: newKey(), title: "ผู้อนุมัติ", by: "positions", positions: [] })}
+                                    className="flex items-center gap-1 rounded-lg border border-dashed border-blue-300 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50"><Plus className="h-3.5 w-3.5" />เพิ่มขั้น (เลือกตำแหน่ง)</button>
+                                {!hasHead && <button type="button" onClick={() => setSteps(type, [{ key: "unit_head", title: "หัวหน้าหน่วยงาน (ผู้เห็นชอบ)", by: "unit_head", positions: [] }, ...conf.steps])}
+                                    className="flex items-center gap-1 rounded-lg border border-dashed border-violet-300 px-3 py-2 text-xs font-bold text-violet-700 hover:bg-violet-50"><Plus className="h-3.5 w-3.5" />หัวหน้าหน่วยงานของผู้ขอ</button>}
+                                {!hasTransfer && <button type="button" onClick={() => add({ key: "transfer", title: "โอนเงินและแนบสลิป", by: "role", role: "transfer", positions: [] })}
+                                    className="flex items-center gap-1 rounded-lg border border-dashed border-emerald-300 px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50"><Plus className="h-3.5 w-3.5" />ขั้นโอนเงินและแนบสลิป</button>}
+                            </div>
                         </article>
                     );
                 })}
@@ -177,28 +243,27 @@ export default function DocumentFlowPage() {
             {/* ── One named signer ── */}
             <section className="space-y-4">
                 <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-500"><FileSignature className="h-4 w-4" />เอกสารที่มีผู้ลงนามคนเดียว</h2>
-                <p className="text-xs text-slate-500">ผู้ขอเลือกผู้ลงนามเองจากผู้ที่มีสิทธิ์ &quot;ลงนามเอกสาร&quot; · จำกัดได้ว่าให้เลือกเฉพาะผู้ลงนามจากหน่วยงานใด</p>
-                <div className="grid gap-3 md:grid-cols-2">
-                    {byMode("signer").map(type => (
-                        <article key={type} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                            <h3 className="mb-2 text-sm font-bold text-slate-800">{label(type)}</h3>
-                            <UnitPicker units={units} value={config[type].signerDepartments} onChange={v => setType(type, { ...config[type], signerDepartments: v })} />
-                        </article>
-                    ))}
-                </div>
+                <p className="text-xs text-slate-500">ผู้ขอเลือกผู้ลงนามเองจากคนที่อยู่ในตำแหน่งที่เลือกไว้ (ปีนี้) · ถ้าไม่เลือกตำแหน่ง ใช้ผู้มีสิทธิ์ &quot;ลงนามเอกสาร&quot; แบบเดิม</p>
+                {typesOf("signer").map(type => (
+                    <article key={type} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <h3 className="mb-2 text-sm font-bold text-slate-800">{label(type)}</h3>
+                        <PositionPicker units={units} value={config.types[type].signerPositions} onChange={v => setType(type, { ...config.types[type], signerPositions: v })} emptyText="ไม่ได้เลือก: ผู้มีสิทธิ์ลงนามเอกสารทุกคน" />
+                    </article>
+                ))}
             </section>
 
-            {byMode("direct").length > 0 && (
-                <p className="text-xs text-slate-500">{byMode("direct").map(label).join(", ")}: ฝ่ายเอกสารออกเอกสารให้โดยตรง ไม่ต้องตั้งค่า</p>
+            {typesOf("direct").length > 0 && (
+                <p className="text-xs text-slate-500">{typesOf("direct").map(label).join(", ")}: ฝ่ายเอกสารออกเอกสารให้โดยตรง ไม่ต้องตั้งค่า</p>
             )}
 
             <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-72">
                 <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-                    <span className={cn("text-sm", dirty ? "font-semibold text-amber-600" : "text-slate-400")}>{dirty ? "มีการเปลี่ยนแปลงที่ยังไม่บันทึก" : "บันทึกล่าสุดแล้ว"}</span>
+                    <span className={cn("text-sm", dirty ? "font-semibold text-amber-600" : "text-slate-400")}>{dirty ? "มีการเปลี่ยนแปลงที่ยังไม่บันทึก" : data.saved ? "บันทึกล่าสุดแล้ว" : "ยังใช้แบบเดิม"}</span>
                     <div className="flex gap-2">
-                        <button type="button" disabled={!dirty || saving} onClick={() => setConfig(data.config)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 disabled:opacity-40">ยกเลิก</button>
-                        <button type="button" disabled={!dirty || saving} onClick={save} className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-40">
-                            {saving ? <Loader className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}บันทึก
+                        <button type="button" disabled={!dirty || busy} onClick={() => setConfig(data.config)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 disabled:opacity-40">ยกเลิก</button>
+                        <button type="button" disabled={(!dirty && data.saved) || busy} onClick={() => run(() => saveFlowSettings(selectedYear, config), `บันทึกการตั้งค่าปี ${selectedYear} แล้ว`)}
+                            className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-40">
+                            {busy ? <Loader className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}บันทึกปี {selectedYear}
                         </button>
                     </div>
                 </div>

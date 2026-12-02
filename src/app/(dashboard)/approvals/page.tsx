@@ -82,7 +82,7 @@ function ReviewModal({ item, onClose, onDone }: { item: ApprovalItem; onClose: (
                         <div><dt className="text-xs text-slate-500">ผู้ขอ</dt><dd className="font-semibold text-slate-800">{item.request.requestedBy}</dd></div>
                         <div><dt className="text-xs text-slate-500">หน่วยงาน</dt><dd className="text-slate-800">{item.request.department}</dd></div>
                         <div><dt className="text-xs text-slate-500">ส่งเมื่อ</dt><dd className="text-slate-800">{when(item.createdAt)}</dd></div>
-                        <div><dt className="text-xs text-slate-500">ขั้นตอนของคุณ</dt><dd className="text-slate-800">{ROLE_LABEL[item.role] ?? item.role}{item.totalSteps > 1 && <span className="text-slate-500"> · ขั้นที่ {item.step}/{item.totalSteps}</span>}</dd></div>
+                        <div><dt className="text-xs text-slate-500">ขั้นตอนของคุณ</dt><dd className="text-slate-800">{item.roleTitle ?? ROLE_LABEL[item.role] ?? "ขั้นอนุมัติ"}{item.totalSteps > 1 && <span className="text-slate-500"> · ขั้นที่ {item.step}/{item.totalSteps}</span>}</dd></div>
                         <p className="text-xs text-slate-500 bg-slate-50 rounded-xl p-3">
                             {isTransfer ? "โอนเงินตามเอกสารแล้วแนบสลิป เมื่อยืนยัน ระบบจะออกเลขที่ และเก็บเอกสารพร้อมลายเซ็นทุกขั้นและสลิปเข้าทะเบียนเอกสาร"
                                 : isLast ? "เอกสารด้านซ้ายเป็นฉบับร่าง เมื่อกดอนุมัติ ระบบจะใส่ลายเซ็นจากโปรไฟล์ของคุณ ออกเลขที่ และเก็บเข้าทะเบียนเอกสารให้อัตโนมัติ"
@@ -180,7 +180,7 @@ function DoneList() {
                             <span className="block text-xs font-bold text-blue-600">{it.request.requestType}{it.request.docNo ? ` · ${it.request.docNo}` : ""}</span>
                             <span className="block font-semibold text-slate-800 truncate">{it.request.title}</span>
                             <span className="block text-xs text-slate-500">
-                                {it.status === "returned" ? "ส่งกลับแก้ไข" : ROLE_LABEL[it.role] ?? it.role} เมื่อ {when(it.actedAt)} · {it.request.requestedBy} · {it.request.department}
+                                {it.status === "returned" ? "ส่งกลับแก้ไข" : ROLE_LABEL[it.role] ?? "อนุมัติ"} เมื่อ {when(it.actedAt)} · {it.request.requestedBy} · {it.request.department}
                             </span>
                         </span>
                         <span className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold border ${done ? "bg-green-50 text-green-700 border-green-200" : "bg-slate-50 text-slate-600 border-slate-200"}`}>{it.request.status}</span>
@@ -240,7 +240,7 @@ export default function ApprovalsPage() {
                                             <span className="block font-semibold text-slate-800 truncate">{it.request.title}</span>
                                             <span className="block text-xs text-slate-500">{it.request.requestedBy} · {it.request.department} · {when(it.createdAt)}</span>
                                         </span>
-                                        <span className="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">{ROLE_LABEL[it.role] ?? it.role}{it.totalSteps > 1 ? ` · ${it.step}/${it.totalSteps}` : ""}</span>
+                                        <span className="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">{it.roleTitle ?? ROLE_LABEL[it.role] ?? "ขั้นอนุมัติ"}{it.totalSteps > 1 ? ` · ${it.step}/${it.totalSteps}` : ""}</span>
                                     </button>
                                 </li>
                             ))}

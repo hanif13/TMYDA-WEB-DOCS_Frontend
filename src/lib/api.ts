@@ -884,10 +884,10 @@ async function apiBlob(path: string, options?: RequestInit): Promise<Blob> {
 
 export type Signer = { id: string; name: string; position: string | null; department: string | null; hasSignature: boolean };
 export type ApprovalItem = {
-    id: string; step: number; totalSteps: number; role: string; createdAt: string;
+    id: string; step: number; totalSteps: number; role: string; roleTitle?: string; createdAt: string;
     request: { id: string; requestType: string; department: string; requestedBy: string; createdAt: string; status: string; title: string };
 };
-export type RequestStep = { id: string; step: number; role: string; status: string; assigneeId: string | null; assignee: string | null; actorName: string | null; actorPosition: string | null; note: string | null; restart?: boolean; attachmentUrls: string[]; actedAt: string | null };
+export type RequestStep = { id: string; step: number; role: string; roleTitle?: string; status: string; assigneeId: string | null; assignee: string | null; actorName: string | null; actorPosition: string | null; note: string | null; restart?: boolean; attachmentUrls: string[]; actedAt: string | null };
 
 export const previewRequestPdf = (data: { requestType: string; department: string; fields: unknown; signerId?: string }) =>
     apiBlob("/document-requests/preview", { method: "POST", body: JSON.stringify(data) });
@@ -913,18 +913,27 @@ export const fetchReturnedCount = () => apiFetch<{ count: number }>("/document-r
 /** Signers of the working year; with a document type, only those of the units allowed to sign it. */
 export const fetchSigners = (type?: string) => apiFetch<Signer[]>(`/users/signers${type ? `?type=${encodeURIComponent(type)}` : ""}`);
 
-// ─── Approval set-up per document type (SUPER_ADMIN edits) ───
-export type FlowStep = { role: string; title: string; departments: string[] };
-export type FlowTypeConf = { mode: "chain" | "signer" | "direct"; steps: FlowStep[]; signerDepartments: string[] };
+// ─── Approval set-up per year (SUPER_ADMIN edits) ───
+export type FlowPosition = { unit: string; position: string };
+export type FlowStep = { key: string; title: string; by: "unit_head" | "positions" | "role"; role?: string; positions: FlowPosition[] };
+export type FlowTypeConf = { mode: "chain" | "signer" | "direct"; steps: FlowStep[]; signerPositions: FlowPosition[] };
+export type FlowConfig = { types: Record<string, FlowTypeConf>; unitHeads: Record<string, string[]> };
 export type FlowSettings = {
-    config: Record<string, FlowTypeConf>;
+    year: number;
+    saved: boolean;
+    config: FlowConfig;
     defaults: Record<string, FlowTypeConf>;
     types: { id: string; label: string }[];
     roles: { role: string; label: string; defaultTitle: string; permission: string }[];
+    units: { name: string; positions: string[] }[];
+    savedYears: number[];
 };
-export const fetchFlowSettings = () => apiFetch<FlowSettings>("/document-requests/flow-settings");
-export const saveFlowSettings = (config: Record<string, FlowTypeConf>) =>
-    apiFetch<FlowSettings>("/document-requests/flow-settings", { method: "PUT", body: JSON.stringify({ config }) });
+export const fetchFlowSettings = (year?: number) => apiFetch<FlowSettings>(`/document-requests/flow-settings${year ? `?year=${year}` : ""}`);
+export const saveFlowSettings = (year: number, config: FlowConfig) =>
+    apiFetch<FlowSettings>("/document-requests/flow-settings", { method: "PUT", body: JSON.stringify({ year, config }) });
+/** Back to the original permission-based flow for a year. */
+export const resetFlowSettings = (year: number) =>
+    apiFetch<FlowSettings>("/document-requests/flow-settings", { method: "PUT", body: JSON.stringify({ year, reset: true }) });
 export async function uploadMySignature(file: File) {
     const fd = new FormData();
     fd.append("file", file);

@@ -868,7 +868,7 @@ function DocumentsPageContent() {
     useEffect(() => { fetchSigners(selectedRequestType ?? undefined).then(setSigners).catch(() => setSigners([])); }, [selectedRequestType]);
     const [flow, setFlow] = useState<FlowSettings | null>(null);
     useEffect(() => { fetchFlowSettings().then(setFlow).catch(() => setFlow(null)); }, []);
-    const chainText = (type: string) => (flow?.config[type]?.steps.map(st => flow.roles.find(r => r.role === st.role)?.label ?? st.role).join(" → ")) || CHAIN_TEXT[type] || "";
+    const chainText = (type: string) => (flow?.config.types[type]?.steps.map(st => st.title).join(" → ")) || CHAIN_TEXT[type] || "";
 
     // Sub-departments derived from selected Org
     const selectedOrgDef = dbDepartments.find(d => d.name === requesterOrg);
@@ -1857,7 +1857,7 @@ function DocumentsPageContent() {
                                                             st.status === "approved" ? "bg-green-100 text-green-700" : st.status === "returned" ? "bg-rose-100 text-rose-700" : st.status === "pending" ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-500")}>
                                                             {st.status === "approved" ? (st.role === "transfer" ? "โอนแล้ว" : "อนุมัติแล้ว") : st.status === "returned" ? "ส่งกลับแก้ไข" : st.status === "pending" ? "รอพิจารณา" : "ยังไม่ถึงคิว"}
                                                         </span>
-                                                        <span className="font-semibold text-slate-700">{STEP_ROLE_LABEL[st.role] ?? st.role}</span>
+                                                        <span className="font-semibold text-slate-700">{st.roleTitle ?? STEP_ROLE_LABEL[st.role] ?? "ขั้นอนุมัติ"}</span>
                                                         <span className="text-slate-500">{st.actorName ?? st.assignee ?? ""}</span>
                                                         {st.actedAt && <span className="text-xs text-slate-400">{new Date(st.actedAt).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>}
                                                         {st.attachmentUrls?.map((u, i) => <a key={u} href={u} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-600 hover:underline">สลิป {i + 1}</a>)}
