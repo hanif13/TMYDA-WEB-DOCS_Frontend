@@ -513,6 +513,8 @@ export default function ProjectsPage() {
                                             placeholder="พิมพ์ค้นหาชื่อผู้รับผิดชอบ..."
                                             value={unplannedForm.lead}
                                             onChange={lead => setUnplannedForm({ ...unplannedForm, lead })}
+                                            unit={unplannedForm.department}
+                                            subUnit={unplannedForm.subDepartment}
                                         />
                                     </div>
                                 </div>
@@ -912,6 +914,8 @@ function ProjectDetailModal({ id, onClose, onUpdate, allDocs, departments }: { i
                                                         inputClassName="bg-white border-slate-200 rounded-xl px-3 py-2"
                                                         value={editForm.lead}
                                                         onChange={lead => setEditForm({ ...editForm, lead })}
+                                                        unit={project.department}
+                                                        subUnit={editForm.subDepartment}
                                                     />
                                                 ) : (
                                                     <p className="text-sm font-bold text-slate-700">{project.lead}</p>

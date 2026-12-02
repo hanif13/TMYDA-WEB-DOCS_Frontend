@@ -1025,7 +1025,7 @@ export const reorderSubDepartments = (orders: { id: string; order: number }[]) =
 export const copyStructure = (fromYear: number, departmentIds?: string[]) => apiFetch<{ created: number; skipped: number }>("/departments/copy-structure", { method: "POST", body: JSON.stringify({ fromYear, departmentIds }) });
 
 // ─── System users for responsible-person pickers (any signed-in user) ───
-export type DirectoryUser = { id: string; name: string; position: string | null; department: string | null; inYear: boolean };
+export type DirectoryUser = { id: string; name: string; position: string | null; department: string | null; subDepartment: string | null; inYear: boolean };
 export const fetchUserDirectory = (year?: number) => apiFetch<DirectoryUser[]>(`/users/directory${year ? `?year=${year}` : ""}`);
 
 // ─── Revising an issued document (keeps its number) ───

@@ -26,7 +26,8 @@ type FieldDef = {
     subLabel?: string;
     source?: "user";
     readonly?: boolean;
-    columns?: { id: string; label: string; type: "text" | "number" }[];
+    /** grow: relative column width in the form (default 1) */
+    columns?: { id: string; label: string; type: "text" | "number"; grow?: number }[];
     sumColumn?: string;
     targetKey?: string;
     items?: { id: string; label: string }[];
@@ -36,6 +37,14 @@ type FieldDef = {
     unitColumn?: boolean;
     totalLabel?: string;
 };
+
+// กำหนดการ: one row per item, rows can be added freely (printed as a table in the project PDFs)
+const SCHEDULE_COLUMNS: { id: string; label: string; type: "text"; grow?: number }[] = [
+    { id: "time", label: "เวลา", type: "text", grow: 0.7 },
+    { id: "activity", label: "กิจกรรม", type: "text", grow: 1.6 },
+    { id: "speaker", label: "วิทยากร (ถ้ามี)", type: "text" },
+    { id: "note", label: "หมายเหตุ", type: "text" },
+];
 
 // ── Form fields per document type ─────────
 const REQUEST_FIELDS: Record<string, FieldDef[]> = {
@@ -50,6 +59,7 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
         { key: "objectives", label: "วัตถุประสงค์", type: "dynamic-list", placeholder: "ระบุวัตถุประสงค์โครงการ...", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" },
         { key: "plan", label: "แผนการดำเนินโครงการ", type: "dynamic-plan", placeholder: "ระบุกิจกรรมและเดือนที่ดำเนินงาน" },
         { key: "location", label: "สถานที่การดำเนินงาน", placeholder: "เช่น ศูนย์เยาวชนฯ" },
+        { key: "schedule", label: "กำหนดการ", type: "dynamic-table", optional: true, subLabel: "เพิ่มแถวได้เรื่อยๆ · เว้นว่างได้ถ้าไม่มีกำหนดการ", columns: SCHEDULE_COLUMNS },
         { key: "targetGroups", label: "กลุ่มเป้าหมาย", type: "dynamic-budget", placeholder: "กลุ่มเป้าหมาย", subLabel: "ระบุกลุ่มเป้าหมาย จำนวน และหน่วยนับ (เช่น คน, โรงเรียน)", unitColumn: true, totalLabel: "รวมกลุ่มเป้าหมาย" },
         { key: "budgetSources", label: "แหล่งที่มาของงบประมาณ", type: "dynamic-budget", placeholder: "แหล่งทุน", subLabel: "ระบุแหล่งทุนและจำนวนเงิน (บาท)" },
         { key: "budgetItems", label: "งบประมาณที่ใช้ในโครงการ", type: "dynamic-budget", placeholder: "รายการใช้จ่าย", subLabel: "ระบุรายการจ่ายและจำนวนเงิน (บาท)" },
@@ -66,6 +76,7 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
         { key: "participants", label: "ผู้เข้าร่วม", placeholder: "เช่น สมาชิกกลุ่ม 20 คน" },
         { key: "objectives", label: "วัตถุประสงค์", type: "dynamic-list", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" },
         { key: "activities", label: "กิจกรรม", type: "dynamic-list", subLabel: "ลำดับกิจกรรมโดยย่อ" },
+        { key: "schedule", label: "กำหนดการ", type: "dynamic-table", optional: true, subLabel: "เพิ่มแถวได้เรื่อยๆ · เว้นว่างได้ถ้าไม่มีกำหนดการ", columns: SCHEDULE_COLUMNS },
         { key: "budgetItems", label: "งบประมาณ", type: "dynamic-budget", subLabel: "ระบุรายการและจำนวนเงิน (เว้นว่างถ้าไม่ใช้งบ)" },
         { key: "expectedResult", label: "ผลที่คาดว่าจะได้รับ", type: "dynamic-list", placeholder: "ผลลัพธ์ที่คาดหวัง...", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" }
     ],
@@ -1522,7 +1533,7 @@ function DocumentsPageContent() {
                                                             <div key={f.key} className="space-y-4 pt-2">
                                                                 <div className="flex justify-between items-end pb-2 border-b border-slate-100">
                                                                     <div>
-                                                                        <label className="text-sm font-semibold text-slate-700 block">{f.label} *</label>
+                                                                        <label className="text-sm font-semibold text-slate-700 block">{f.label}{f.optional ? " (ถ้ามี)" : " *"}</label>
                                                                         {f.subLabel && <p className="text-[10px] text-slate-400">{f.subLabel}</p>}
                                                                     </div>
                                                                     {!f.readonly && (
@@ -1541,7 +1552,7 @@ function DocumentsPageContent() {
                                                                         <div key={idx} className="flex flex-col md:flex-row gap-3 md:gap-2 items-start md:items-end bg-slate-50 p-4 md:p-3 rounded-xl border border-slate-100 relative">
                                                                             <div className="w-full flex-1 grid grid-cols-1 md:flex md:flex-row gap-3">
                                                                                 {f.columns?.map(col => (
-                                                                                    <div key={col.id} className="flex-1">
+                                                                                    <div key={col.id} className="flex-1 min-w-0" style={{ flexGrow: col.grow ?? 1 }}>
                                                                                         <label className="text-[10px] font-black uppercase text-slate-400 block mb-1.5">{col.label}</label>
                                                                                         <input type={col.type === "number" ? "number" : "text"} 
                                                                                             value={item[col.id] || ""}
@@ -1612,6 +1623,8 @@ function DocumentsPageContent() {
                                                                     value={typeof value === "string" ? value : ""}
                                                                     onChange={name => setField(f.key, name)}
                                                                     placeholder={f.placeholder}
+                                                                    unit={typeof requestFields.departmentOrg === "string" ? requestFields.departmentOrg : undefined}
+                                                                    subUnit={typeof requestFields.departmentSub === "string" ? requestFields.departmentSub : undefined}
                                                                     inputClassName="border-slate-200 rounded-xl px-4 py-3 font-normal focus:bg-white"
                                                                 />
                                                             ) : f.type === "date" ? (

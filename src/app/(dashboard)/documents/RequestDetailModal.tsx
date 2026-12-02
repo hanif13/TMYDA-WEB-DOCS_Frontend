@@ -37,8 +37,11 @@ export const STATUS_TONE: Record<string, string> = {
     "ส่งกลับแก้ไข": "bg-rose-50 text-rose-700",
 };
 
+const blankRow = (x: unknown) =>
+    x === null || x === undefined || (typeof x === "string" && !x.trim()) ||
+    (typeof x === "object" && !Array.isArray(x) && Object.values(x as Record<string, unknown>).every(y => y === null || y === undefined || String(y).trim() === ""));
 const isEmpty = (v: unknown) =>
-    v === undefined || v === null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.length === 0);
+    v === undefined || v === null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.every(blankRow));
 
 /** Fields of one request, grouped: runs of short fields share a section, each list/table gets its own. */
 function buildSections(config: DetailField[], values: Record<string, unknown>): Section[] {
@@ -61,7 +64,7 @@ function buildSections(config: DetailField[], values: Record<string, unknown>): 
         if (!f.type || SIMPLE.has(f.type)) { run.push(f); continue; }
         flushRun();
         const v = values[f.key];
-        sections.push({ id: `s${sections.length}`, title: f.label, count: Array.isArray(v) ? v.length : undefined, fields: [f] });
+        sections.push({ id: `s${sections.length}`, title: f.label, count: Array.isArray(v) ? v.filter(x => !blankRow(x)).length : undefined, fields: [f] });
     }
     flushRun();
     if (signFields.length) sections.push({ id: `s${sections.length}`, title: "ผู้ลงนามและการติดต่อ", fields: signFields });
@@ -91,7 +94,7 @@ function sectionText(s: Section, values: Record<string, unknown>) {
 }
 
 function Value({ f, v }: { f: DetailField; v: unknown }) {
-    const arr = Array.isArray(v) ? (v as Record<string, unknown>[]) : [];
+    const arr = Array.isArray(v) ? (v as Record<string, unknown>[]).filter(x => !blankRow(x)) : [];
     switch (f.type) {
         case "dynamic-table":
             return (

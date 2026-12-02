@@ -1379,6 +1379,8 @@ export default function AnnualProjectsPage() {
                                             year={selectedYear || undefined}
                                             value={addFormData.lead}
                                             onChange={lead => setAddFormData({ ...addFormData, lead })}
+                                            unit={addFormData.department}
+                                            subUnit={addFormData.subDepartment}
                                             inputClassName="py-3"
                                             placeholder="พิมพ์ค้นหาชื่อหัวหน้าโครงการ..."
                                         />

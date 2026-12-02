@@ -29,9 +29,12 @@ type Props = {
     className?: string;
     /** classes for the text box, so each form keeps its own look */
     inputClassName?: string;
+    /** only people placed in this unit (and sub-unit, when given) in that year */
+    unit?: string;
+    subUnit?: string;
 };
 
-export default function UserPicker({ value, onChange, year, placeholder = "พิมพ์เพื่อค้นหาชื่อผู้ใช้งาน...", required, disabled, className, inputClassName }: Props) {
+export default function UserPicker({ value, onChange, year, placeholder = "พิมพ์เพื่อค้นหาชื่อผู้ใช้งาน...", required, disabled, className, inputClassName, unit, subUnit }: Props) {
     const [users, setUsers] = useState<DirectoryUser[] | null>(null);
     const [error, setError] = useState(false);
     const [open, setOpen] = useState(false);
@@ -50,17 +53,27 @@ export default function UserPicker({ value, onChange, year, placeholder = "พ�
     }, [year]);
 
     const current = value.trim();
-    const isKnown = !current || !users || users.some(u => u.name === current);
+    const scopeUnit = unit?.trim() || "";
+    const scopeSub = scopeUnit ? subUnit?.trim() || "" : "";
+    // people of the chosen unit / sub-unit only
+    const inScope = useMemo(() => {
+        if (!users) return null;
+        if (!scopeUnit) return users;
+        return users.filter(u => u.department === scopeUnit && (!scopeSub || u.subDepartment === scopeSub));
+    }, [users, scopeUnit, scopeSub]);
+    const isUser = !current || !users || users.some(u => u.name === current);
+    const isKnown = !current || !inScope || inScope.some(u => u.name === current);
+    const scopeLabel = [scopeUnit, scopeSub].filter(Boolean).join(" · ");
 
     const matches = useMemo(() => {
-        if (!users) return [];
+        if (!inScope) return [];
         const q = query.trim().toLowerCase();
         const words = q.split(/\s+/).filter(Boolean);
-        return users.filter(u => {
+        return inScope.filter(u => {
             const hay = `${u.name} ${u.position ?? ""} ${u.department ?? ""}`.toLowerCase();
             return words.every(w => hay.includes(w));
         }).slice(0, 50);
-    }, [users, query]);
+    }, [inScope, query]);
 
     // the list is drawn in a portal so modals with overflow:hidden do not cut it off
     const place = () => {
@@ -127,8 +140,14 @@ export default function UserPicker({ value, onChange, year, placeholder = "พ�
             ) : !users ? (
                 <li className="px-3 py-3 text-xs font-bold text-slate-400">กำลังโหลดรายชื่อ...</li>
             ) : matches.length === 0 ? (
-                <li className="px-3 py-3 text-xs font-bold text-slate-400">ไม่พบชื่อนี้ในระบบ — เลือกได้เฉพาะผู้ใช้งานที่มีบัญชีในระบบ</li>
-            ) : matches.map((u, i) => (
+                <li className="px-3 py-3 text-xs font-bold text-slate-400">
+                    {inScope?.length === 0 && scopeLabel
+                        ? `ยังไม่มีผู้ใช้งานใน ${scopeLabel} — ให้ผู้ดูแลระบบกำหนดสังกัดของผู้ใช้ในปีนี้ก่อน`
+                        : "ไม่พบชื่อนี้ — เลือกได้เฉพาะผู้ใช้งานที่มีบัญชีในระบบ"}
+                </li>
+            ) : (<>
+                {scopeLabel && <li aria-hidden className="px-3 pb-1 pt-1.5 text-[11px] font-bold text-slate-400">เฉพาะ {scopeLabel} · {inScope?.length ?? 0} คน</li>}
+                {matches.map((u, i) => (
                 <li
                     key={u.id}
                     role="option"
@@ -153,6 +172,7 @@ export default function UserPicker({ value, onChange, year, placeholder = "พ�
                     {u.name === current && <Check className="h-4 w-4 shrink-0 text-blue-600" />}
                 </li>
             ))}
+            </>)}
         </ul>,
         document.body,
     ) : null;
@@ -199,7 +219,9 @@ export default function UserPicker({ value, onChange, year, placeholder = "พ�
                 </div>
             </div>
             {!isKnown && !open && (
-                <p className="mt-1.5 text-[11px] font-bold text-amber-600">ชื่อเดิมนี้ไม่ใช่ผู้ใช้งานในระบบ — หากแก้ไข ต้องเลือกจากรายชื่อ</p>
+                <p className="mt-1.5 text-[11px] font-bold text-amber-600">
+                    {isUser ? `ชื่อนี้ไม่ได้อยู่ใน ${scopeLabel} — เลือกใหม่จากรายชื่อ` : "ชื่อเดิมนี้ไม่ใช่ผู้ใช้งานในระบบ — หากแก้ไข ต้องเลือกจากรายชื่อ"}
+                </p>
             )}
             {list}
         </div>
