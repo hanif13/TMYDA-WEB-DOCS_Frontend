@@ -33,6 +33,8 @@ export interface DocRequest {
     resultDocId?: string;
     resultDoc?: any;
     note?: string;
+    /** requests to fix the issued document (same number); the last one without issuedAt is open */
+    revisions?: { no: number; reason: string; byName: string | null; at: string; previousPdf: string | null; previousIssuedAt: string | null; issuedAt?: string | null }[];
 }
 
 // ─── PROJECTS ─────────────────────────────────────────────

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, X } from "lucide-react";
+import { Check, Copy, FilePen, History, X } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { cn } from "@/lib/utils";
 import { getMediaUrl, RequestStep } from "@/lib/api";
@@ -303,9 +303,13 @@ type Props = {
     primaryAction: React.ReactNode;
     /** result-document block (managers attach the final file) */
     resultSection?: React.ReactNode;
+    /** given when this viewer may ask to fix the issued document (it keeps its number) */
+    onRevise?: (reason: string) => Promise<void>;
+    /** given when an open revision may still be called off (not resubmitted yet) */
+    onCancelRevision?: () => Promise<void>;
 };
 
-export default function RequestDetailModal({ request, typeLabel, typeIcon, fieldsConfig, steps, stepRoleLabel, notice, canSetStatus, onSetStatus, onClose, actions, primaryAction, resultSection }: Props) {
+export default function RequestDetailModal({ request, typeLabel, typeIcon, fieldsConfig, steps, stepRoleLabel, notice, canSetStatus, onSetStatus, onClose, actions, primaryAction, resultSection, onRevise, onCancelRevision }: Props) {
     const values = useMemo(() => (request.fields ?? {}) as Record<string, unknown>, [request.fields]);
     const sections = useMemo(() => {
         const s = buildSections(fieldsConfig, values);
@@ -317,6 +321,18 @@ export default function RequestDetailModal({ request, typeLabel, typeIcon, field
     const navRef = useRef<HTMLDivElement>(null);
 
     const title = String(values.subject || values.projectName || values.title || typeLabel);
+    const revisions = request.revisions ?? [];
+    const openRev = revisions.length && !revisions[revisions.length - 1].issuedAt ? revisions[revisions.length - 1] : null;
+    const issuedRevisions = revisions.filter(r => r.issuedAt).length;
+    const [reviseOpen, setReviseOpen] = useState(false);
+    const [reason, setReason] = useState("");
+    const [busy, setBusy] = useState(false);
+    const thaiDate = (d: string) => new Date(d).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
+    const submitRevise = async () => {
+        if (!onRevise || !reason.trim()) return;
+        setBusy(true);
+        try { await onRevise(reason.trim()); setReviseOpen(false); setReason(""); } finally { setBusy(false); }
+    };
     const docNo = (request.resultDoc as { docNo?: string } | undefined)?.docNo;
 
     useEffect(() => {
@@ -382,6 +398,11 @@ export default function RequestDetailModal({ request, typeLabel, typeIcon, field
                                     <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold", STATUS_TONE[request.status] ?? "bg-slate-100 text-slate-600")}>
                                         <span className="h-1.5 w-1.5 rounded-full bg-current" />{request.status}
                                     </span>
+                                    {issuedRevisions > 0 && !openRev && (
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">
+                                            <FilePen className="h-3.5 w-3.5" />ฉบับแก้ไขครั้งที่ {issuedRevisions}
+                                        </span>
+                                    )}
                                 </div>
                                 <h2 className="text-lg font-extrabold leading-snug text-slate-900 sm:text-[22px] [text-wrap:balance] break-words">{title}</h2>
                             </div>
@@ -433,7 +454,40 @@ export default function RequestDetailModal({ request, typeLabel, typeIcon, field
                                 })}
                             </ol>
                         )}
-                        {notice && <div className="mt-4">{notice}</div>}
+                        {openRev && (
+                            <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-start">
+                                <FilePen className="hidden h-5 w-5 shrink-0 text-amber-600 sm:block" />
+                                <div className="min-w-0 flex-1 leading-relaxed">
+                                    <p className="font-bold">กำลังแก้ไขเอกสาร (ครั้งที่ {openRev.no}) · เลขที่ {docNo ?? "เดิม"} จะคงไว้</p>
+                                    <p className="mt-0.5 break-words">เหตุผล: {openRev.reason}</p>
+                                    <p className="mt-0.5 text-xs text-amber-700">ขอโดย {openRev.byName ?? "—"} · {thaiDate(openRev.at)} — แก้ไขคำขอแล้วส่งใหม่ ระบบจะให้อนุมัติใหม่ทุกขั้น แล้วออกเอกสารด้วยเลขเดิม</p>
+                                </div>
+                                {onCancelRevision && (
+                                    <button type="button" disabled={busy}
+                                        onClick={async () => { setBusy(true); try { await onCancelRevision(); } finally { setBusy(false); } }}
+                                        className="shrink-0 self-start rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-60">
+                                        ยกเลิกการขอแก้ไข
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                        {notice && !openRev && <div className="mt-4">{notice}</div>}
+                        {revisions.some(r => r.previousPdf) && (
+                            <details className="group mt-3 text-sm">
+                                <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-1 py-0.5 text-xs font-bold text-slate-500 hover:text-slate-800">
+                                    <History className="h-3.5 w-3.5" />ประวัติการแก้ไข ({revisions.length})
+                                </summary>
+                                <ol className="mt-2 space-y-1.5 border-l-2 border-slate-100 pl-3">
+                                    {revisions.map(r => (
+                                        <li key={r.no} className="text-[13px] leading-relaxed text-slate-600">
+                                            <b className="text-slate-800">ครั้งที่ {r.no}</b> · {thaiDate(r.at)} · {r.byName ?? "—"} — {r.reason}
+                                            {r.previousPdf && <> · <a href={r.previousPdf} target="_blank" rel="noreferrer" className="font-semibold text-blue-600 hover:underline">ฉบับก่อนแก้</a></>}
+                                            {!r.issuedAt && <span className="ml-1 text-amber-600">(กำลังแก้ไข)</span>}
+                                        </li>
+                                    ))}
+                                </ol>
+                            </details>
+                        )}
                     </header>
 
                     {/* ── Body: jump menu + numbered sections ── */}
@@ -491,9 +545,44 @@ export default function RequestDetailModal({ request, typeLabel, typeIcon, field
                     </div>
                 </div>
 
+                {reviseOpen && (
+                    <div className="absolute inset-0 z-10 flex items-end justify-center bg-slate-900/30 sm:items-center" onClick={() => !busy && setReviseOpen(false)}>
+                        <form
+                            onSubmit={e => { e.preventDefault(); submitRevise(); }}
+                            onClick={e => e.stopPropagation()}
+                            className="w-full max-w-lg rounded-t-[1.75rem] bg-white p-5 shadow-2xl sm:rounded-[1.75rem] sm:p-6 pb-[max(20px,env(safe-area-inset-bottom))]"
+                        >
+                            <h3 className="text-lg font-extrabold text-slate-900">ขอแก้ไขเอกสาร</h3>
+                            <p className="mt-1 text-sm leading-relaxed text-slate-500">
+                                เลขที่ <b className="text-slate-700">{docNo ?? "เดิม"}</b> จะคงไว้ · คำขอจะกลับไปให้ผู้ขอแก้ไข แล้วต้องอนุมัติใหม่ทุกขั้นก่อนออกเอกสารฉบับแก้ไข · ไฟล์ฉบับเดิมเก็บไว้ในประวัติ
+                            </p>
+                            <label htmlFor="revise-reason" className="mt-4 block text-sm font-semibold text-slate-700">เหตุผลที่ขอแก้ไข *</label>
+                            <textarea id="revise-reason" rows={3} autoFocus value={reason} onChange={e => setReason(e.target.value)} maxLength={1000}
+                                placeholder="เช่น ยอดเงินรายการที่ 3 ไม่ถูกต้อง / ช่องผู้อนุมัติยังไม่ได้ลงนาม"
+                                className="mt-1.5 w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-400 focus:bg-white" />
+                            <div className="mt-4 flex gap-2">
+                                <button type="button" disabled={busy} onClick={() => setReviseOpen(false)} className="flex-1 rounded-2xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+                                <button type="submit" disabled={busy || !reason.trim()} className="flex-[2] rounded-2xl bg-amber-500 py-2.5 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-50">
+                                    {busy ? "กำลังส่ง..." : "ส่งคำขอแก้ไข"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                )}
+
                 {/* ── Bottom bar: phones get extra actions on one row, status + PDF below ── */}
                 <div className="flex flex-col gap-2 border-t border-slate-100 bg-white/95 px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:gap-2.5 sm:px-7 sm:pb-3">
-                    {actions && <div className="flex gap-2 sm:contents [&>*]:min-w-0 [&>*]:flex-1 sm:[&>*]:flex-none [&>*]:whitespace-nowrap">{actions}</div>}
+                    {(actions || onRevise) && (
+                        <div className="flex gap-2 sm:contents [&>*]:min-w-0 [&>*]:flex-1 sm:[&>*]:flex-none [&>*]:whitespace-nowrap">
+                            {onRevise && (
+                                <button type="button" onClick={() => setReviseOpen(true)}
+                                    className="flex items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-800 hover:bg-amber-100">
+                                    <FilePen className="h-4 w-4" />ขอแก้ไขเอกสาร
+                                </button>
+                            )}
+                            {actions}
+                        </div>
+                    )}
                     <div className="flex gap-2 sm:contents">
                         {canSetStatus && (
                             <label className="relative w-[47%] shrink-0 sm:order-first sm:w-auto">

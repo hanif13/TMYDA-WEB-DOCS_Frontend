@@ -8,11 +8,11 @@ import {
     Clock,
     ChevronDown, Loader,
     Send, Inbox, Plus, Trash2, ArrowLeft, ArrowRight,
-    Eye, X, CheckCircle2, Edit, Copy, Check, FileDown, FileText
+    Eye, X, CheckCircle2, Edit, Copy, Check, FileDown, FileText, RefreshCw
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DocRequest, StoredDocument } from "@/lib/types";
-import { fetchDocumentRequests, createDocumentRequest, updateDocumentRequest, deleteDocumentRequest, fetchDepartments, uploadImages, getMediaUrl, fetchDocuments, createDocument, fetchSigners, submitRequest, previewRequestPdf, fetchRequestPdf, fetchRequestSteps, issueRequestDocument, apiErrorMessage, fetchFlowSettings, type Signer, type RequestStep, type FlowSettings } from "@/lib/api";
+import { fetchDocumentRequests, createDocumentRequest, updateDocumentRequest, deleteDocumentRequest, fetchDepartments, uploadImages, getMediaUrl, fetchDocuments, createDocument, fetchSigners, submitRequest, previewRequestPdf, fetchRequestPdf, fetchRequestSteps, issueRequestDocument, reviseRequest, cancelRevision, regenerateRequestPdf, apiErrorMessage, fetchFlowSettings, type Signer, type RequestStep, type FlowSettings } from "@/lib/api";
 import { useYear } from "@/context/YearContext";
 import UserPicker from "@/components/UserPicker";
 import RequestDetailModal from "./RequestDetailModal";
@@ -688,6 +688,7 @@ function DocumentsPageContent() {
                 pdfPath: r.pdfPath,
                 resultDocId: r.resultDocId,
                 resultDoc: r.resultDoc,
+                revisions: Array.isArray(r.revisions) ? r.revisions : [],
             }));
             setRequests(mapped);
         } catch (error) {
@@ -725,12 +726,14 @@ function DocumentsPageContent() {
                     requestType: req.requestType,
                     department: req.department,
                     requestedBy: req.requestedBy,
+                    requestedById: req.requestedById,
                     requestedAt: new Date(req.createdAt).toLocaleDateString("th-TH", { day: "2-digit", month: "short", year: "2-digit" }),
                     status: req.status as any,
                     fields: req.fields as Record<string, string>,
                     pdfPath: req.pdfPath,
                     resultDocId: req.resultDocId,
                     resultDoc: req.resultDoc,
+                    revisions: Array.isArray(req.revisions) ? req.revisions : [],
                 };
                 setSelectedRequest(mapped);
             }
@@ -986,8 +989,8 @@ function DocumentsPageContent() {
                     toast.success(`แก้ไขแล้ว และส่งให้ ${r.signer?.name ?? "ผู้ลงนาม"} ลงนามอีกครั้ง`, { duration: 5000 });
                 } else if (CHAIN_TYPES.has(selectedRequestType ?? "")) {
                     const resubmit = requests.find(x => x.id === editingRequestId)?.status === "ส่งกลับแก้ไข";
-                    if (resubmit) await submitRequest(editingRequestId);
-                    toast.success(resubmit ? "แก้ไขแล้ว และส่งกลับไปยังผู้พิจารณาขั้นเดิม" : `แก้ไขคำขอ '${rt?.label}' สำเร็จ`, { duration: 5000 });
+                    const sent = resubmit ? await submitRequest(editingRequestId) as { restarted?: boolean } : null;
+                    toast.success(!resubmit ? `แก้ไขคำขอ '${rt?.label}' สำเร็จ` : sent?.restarted ? "แก้ไขแล้ว และส่งเข้าขั้นอนุมัติใหม่ตั้งแต่ขั้นแรก" : "แก้ไขแล้ว และส่งกลับไปยังผู้พิจารณาขั้นเดิม", { duration: 5000 });
                 } else {
                     toast.success(`แก้ไขคำขอ '${rt?.label}' สำเร็จ`);
                 }
@@ -1785,7 +1788,18 @@ function DocumentsPageContent() {
                 const showResult = isManager || !!selectedRequest.resultDocId;
                 const canFinish = isManager && MANUAL.has(selectedRequest.status) && !requestSteps.length;
                 const canEdit = !canFinish && ((isManager && MANUAL.has(selectedRequest.status)) || EDITABLE.has(selectedRequest.status));
-                const canIssue = !isSignerType && requestSteps.length === 0 && isManager && !selectedRequest.resultDocId;
+                const revs = selectedRequest.revisions ?? [];
+                const revising = revs.length > 0 && !revs[revs.length - 1].issuedAt;
+                const issued = selectedRequest.status === "เสร็จสิ้น" && !!selectedRequest.resultDocId && !revising;
+                // direct-issue types: after a revision the secretary issues it again (same number)
+                const canIssue = !isSignerType && requestSteps.length === 0 && isManager && (!selectedRequest.resultDocId || (revising && selectedRequest.status !== "ส่งกลับแก้ไข"));
+                const reloadSelected = async () => {
+                    const all = await fetchDocumentRequests(selectedYear || undefined);
+                    const fresh = all.find((x: any) => x.id === selectedRequest.id);
+                    if (fresh) setSelectedRequest({ ...selectedRequest, status: fresh.status, fields: fresh.fields, pdfPath: fresh.pdfPath, resultDocId: fresh.resultDocId, resultDoc: fresh.resultDoc, revisions: Array.isArray(fresh.revisions) ? fresh.revisions : [] });
+                    fetchRequestSteps(selectedRequest.id).then(setRequestSteps).catch(() => undefined);
+                    refreshRequests();
+                };
                 return (
                     <RequestDetailModal
                         request={selectedRequest}
@@ -1797,6 +1811,20 @@ function DocumentsPageContent() {
                         canSetStatus={!isViewer}
                         onSetStatus={s => handleUpdateStatus(selectedRequest.id, s as "รอดำเนินการ" | "กำลังดำเนินการ" | "เสร็จสิ้น")}
                         onClose={() => setSelectedRequest(null)}
+                        onRevise={issued && (isMine || isManager) ? async reason => {
+                            try {
+                                await reviseRequest(selectedRequest.id, reason);
+                                toast.success("ส่งคำขอแก้ไขแล้ว · กด \"แก้ไขคำขอ\" เพื่อแก้แล้วส่งใหม่ (เลขที่เอกสารเดิม)", { duration: 6000 });
+                                await reloadSelected();
+                            } catch (e) { toast.error(apiErrorMessage(e, "ขอแก้ไขเอกสารไม่สำเร็จ")); }
+                        } : undefined}
+                        onCancelRevision={revising && selectedRequest.status === "ส่งกลับแก้ไข" && (isMine || isManager) ? async () => {
+                            try {
+                                await cancelRevision(selectedRequest.id);
+                                toast.success("ยกเลิกการขอแก้ไขแล้ว เอกสารเดิมยังใช้ได้ตามเดิม");
+                                await reloadSelected();
+                            } catch (e) { toast.error(apiErrorMessage(e, "ยกเลิกไม่สำเร็จ")); }
+                        } : undefined}
                         notice={returned?.note && selectedRequest.status === "ส่งกลับแก้ไข" ? (
                             <p className="text-sm text-rose-800 bg-rose-50 border border-rose-100 rounded-2xl px-4 py-3 leading-relaxed">
                                 <b>สิ่งที่ต้องแก้ไข:</b> {returned.note}{isMine && <> — กด &quot;แก้ไขคำขอ&quot; แล้วส่งใหม่ได้เลย</>}
@@ -1913,7 +1941,23 @@ function DocumentsPageContent() {
                                     )}
                             </div>
                         ) : undefined}
-                        actions={canEdit || canFinish || canIssue ? <>
+                        actions={canEdit || canFinish || canIssue || (issued && userRole === "SUPER_ADMIN") ? <>
+                            {issued && userRole === "SUPER_ADMIN" && (
+                                <button type="button" disabled={issuing}
+                                    title="สร้าง PDF ใหม่ด้วยรูปแบบเอกสารล่าสุด — เลขที่ วันที่ และลายเซ็นเดิม"
+                                    onClick={async () => {
+                                        setIssuing(true);
+                                        try {
+                                            const r = await regenerateRequestPdf(selectedRequest.id);
+                                            toast.success(`สร้าง PDF ใหม่แล้ว (เลขที่ ${r.docNo})`);
+                                            await reloadSelected();
+                                        } catch (e) { toast.error(apiErrorMessage(e, "สร้าง PDF ใหม่ไม่สำเร็จ")); }
+                                        finally { setIssuing(false); }
+                                    }}
+                                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                                    {issuing ? <Loader className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}<span className="sm:hidden">สร้าง PDF ใหม่</span><span className="hidden sm:inline">สร้าง PDF ใหม่ (เลขเดิม)</span>
+                                </button>
+                            )}
                             {canEdit && (
                                 <button type="button" onClick={() => { handleEditRequest(selectedRequest); setSelectedRequest(null); }}
                                     className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50">

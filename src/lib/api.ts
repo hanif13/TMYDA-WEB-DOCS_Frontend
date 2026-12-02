@@ -1027,3 +1027,12 @@ export const copyStructure = (fromYear: number, departmentIds?: string[]) => api
 // ─── System users for responsible-person pickers (any signed-in user) ───
 export type DirectoryUser = { id: string; name: string; position: string | null; department: string | null; inYear: boolean };
 export const fetchUserDirectory = (year?: number) => apiFetch<DirectoryUser[]>(`/users/directory${year ? `?year=${year}` : ""}`);
+
+// ─── Revising an issued document (keeps its number) ───
+export type RequestRevision = { no: number; reason: string; byName: string | null; at: string; previousPdf: string | null; previousIssuedAt: string | null; issuedAt?: string | null };
+export const reviseRequest = (id: string, reason: string) =>
+    apiFetch<{ ok: boolean; revision: number }>(`/document-requests/${id}/revise`, { method: "POST", body: JSON.stringify({ reason }) });
+export const cancelRevision = (id: string) => apiFetch<{ ok: boolean }>(`/document-requests/${id}/revise/cancel`, { method: "POST" });
+/** SUPER_ADMIN: render an issued document again with the current layout (same number, date, signatures). */
+export const regenerateRequestPdf = (id: string) =>
+    apiFetch<{ ok: boolean; docNo: string; filePath: string }>(`/document-requests/${id}/regenerate`, { method: "POST" });
