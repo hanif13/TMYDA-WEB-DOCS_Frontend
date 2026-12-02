@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { LayoutDashboard, FileText, FolderKanban, Settings, BarChart3, Users, ChevronDown, LogOut, BadgePlus, Bell, Star, BookMarked, CalendarDays, Receipt, KeyRound, UserCircle, Shield, Wallet, ChevronRight, Inbox, Languages, UserPlus, Globe, Newspaper, Megaphone, Building2, MessagesSquare, HandHeart, UserCheck, FileSignature, Mail, MailCheck, UserRound } from 'lucide-react';
+import { LayoutDashboard, FileText, FolderKanban, Settings, BarChart3, Users, ChevronDown, LogOut, BadgePlus, Bell, Star, BookMarked, CalendarDays, Receipt, KeyRound, UserCircle, Shield, Wallet, ChevronRight, Inbox, Languages, UserPlus, Globe, Newspaper, Megaphone, Building2, MessagesSquare, HandHeart, UserCheck, FileSignature, Mail, MailCheck, UserRound, Workflow } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useYear } from '@/context/YearContext';
 import { useSession } from 'next-auth/react';
@@ -72,6 +72,7 @@ export const navGroups = [
             { name: 'ผู้ใช้งาน', href: '/users', icon: Users, permission: 'users.view' },
             { name: 'จัดการปีการทำงาน', href: '/settings/years', icon: CalendarDays, permission: 'settings.view' },
             { name: 'โครงสร้างหน่วยงาน', href: '/settings/structure', icon: Building2, permission: 'settings.view' },
+            { name: 'ตั้งค่าการอนุมัติเอกสาร', href: '/settings/document-flow', icon: Workflow, permission: 'settings.edit', superAdminOnly: true },
             { name: 'ประวัติการใช้งาน', href: '/activity-logs', icon: LayoutDashboard, permission: 'activity_logs.view' },
         ],
     },
@@ -188,8 +189,9 @@ export function Sidebar({
     const userPermissions = user?.permissions || [];
     const filteredGroups = navGroups.map(group => {
         const filteredItems = group.items.filter(item => {
-            // SUPER_ADMIN bypasses all checks
+            // SUPER_ADMIN bypasses all checks; some pages are for SUPER_ADMIN only
             if (role === 'SUPER_ADMIN') return true;
+            if ('superAdminOnly' in item && item.superAdminOnly) return false;
             const perms: string[] = Array.isArray(item.permission) ? item.permission : [item.permission];
             return perms.some(p => hasPermission(userPermissions, p));
         });

@@ -910,7 +910,21 @@ export const approveStep = (stepId: string, note?: string, attachmentUrls?: stri
 export const returnStep = (stepId: string, note: string, restart = false) =>
     apiFetch(`/document-requests/steps/${stepId}/return`, { method: "POST", body: JSON.stringify({ note, restart }) });
 export const fetchReturnedCount = () => apiFetch<{ count: number }>("/document-requests/returned/count");
-export const fetchSigners = () => apiFetch<Signer[]>("/users/signers");
+/** Signers of the working year; with a document type, only those of the units allowed to sign it. */
+export const fetchSigners = (type?: string) => apiFetch<Signer[]>(`/users/signers${type ? `?type=${encodeURIComponent(type)}` : ""}`);
+
+// ─── Approval set-up per document type (SUPER_ADMIN edits) ───
+export type FlowStep = { role: string; title: string; departments: string[] };
+export type FlowTypeConf = { mode: "chain" | "signer" | "direct"; steps: FlowStep[]; signerDepartments: string[] };
+export type FlowSettings = {
+    config: Record<string, FlowTypeConf>;
+    defaults: Record<string, FlowTypeConf>;
+    types: { id: string; label: string }[];
+    roles: { role: string; label: string; defaultTitle: string; permission: string }[];
+};
+export const fetchFlowSettings = () => apiFetch<FlowSettings>("/document-requests/flow-settings");
+export const saveFlowSettings = (config: Record<string, FlowTypeConf>) =>
+    apiFetch<FlowSettings>("/document-requests/flow-settings", { method: "PUT", body: JSON.stringify({ config }) });
 export async function uploadMySignature(file: File) {
     const fd = new FormData();
     fd.append("file", file);

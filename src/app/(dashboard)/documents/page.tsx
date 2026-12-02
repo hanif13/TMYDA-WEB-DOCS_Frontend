@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DocRequest, StoredDocument } from "@/lib/types";
-import { fetchDocumentRequests, createDocumentRequest, updateDocumentRequest, deleteDocumentRequest, fetchDepartments, uploadImages, getMediaUrl, fetchDocuments, createDocument, fetchSigners, submitRequest, previewRequestPdf, fetchRequestPdf, fetchRequestSteps, issueRequestDocument, apiErrorMessage, type Signer, type RequestStep } from "@/lib/api";
+import { fetchDocumentRequests, createDocumentRequest, updateDocumentRequest, deleteDocumentRequest, fetchDepartments, uploadImages, getMediaUrl, fetchDocuments, createDocument, fetchSigners, submitRequest, previewRequestPdf, fetchRequestPdf, fetchRequestSteps, issueRequestDocument, apiErrorMessage, fetchFlowSettings, type Signer, type RequestStep, type FlowSettings } from "@/lib/api";
 import { useYear } from "@/context/YearContext";
 
 type FieldDef = {
@@ -864,7 +864,11 @@ function DocumentsPageContent() {
         setRequestSteps([]);
         if (selectedRequest?.id) fetchRequestSteps(selectedRequest.id).then(setRequestSteps).catch(() => undefined);
     }, [selectedRequest?.id]);
-    useEffect(() => { fetchSigners().then(setSigners).catch(() => setSigners([])); }, []);
+    // signers allowed for the chosen type, and the approval order set by the super admin
+    useEffect(() => { fetchSigners(selectedRequestType ?? undefined).then(setSigners).catch(() => setSigners([])); }, [selectedRequestType]);
+    const [flow, setFlow] = useState<FlowSettings | null>(null);
+    useEffect(() => { fetchFlowSettings().then(setFlow).catch(() => setFlow(null)); }, []);
+    const chainText = (type: string) => (flow?.config[type]?.steps.map(st => flow.roles.find(r => r.role === st.role)?.label ?? st.role).join(" → ")) || CHAIN_TEXT[type] || "";
 
     // Sub-departments derived from selected Org
     const selectedOrgDef = dbDepartments.find(d => d.name === requesterOrg);
@@ -1638,7 +1642,7 @@ function DocumentsPageContent() {
                                                     {isSignerType
                                                         ? "เมื่อส่งคำขอ ระบบจะสร้างเอกสาร PDF ตามแบบฟอร์มมาตรฐาน และส่งให้ผู้ลงนามพิจารณา เมื่อลงนามแล้วจะออกเลขที่และเก็บเข้าทะเบียนเอกสารอัตโนมัติ"
                                                         : isChainType
-                                                            ? <>เอกสารนี้ต้องผ่านการอนุมัติตามลำดับ: <b>{CHAIN_TEXT[selectedRequestType ?? ""]}</b> · ลายเซ็นของคุณดึงจากโปรไฟล์ เมื่ออนุมัติครบ ระบบออกเลขและเก็บเข้าทะเบียนเอกสารพร้อมลายเซ็นและหลักฐานทั้งหมด</>
+                                                            ? <>เอกสารนี้ต้องผ่านการอนุมัติตามลำดับ: <b>{chainText(selectedRequestType ?? "")}</b> · ลายเซ็นของคุณดึงจากโปรไฟล์ เมื่ออนุมัติครบ ระบบออกเลขและเก็บเข้าทะเบียนเอกสารพร้อมลายเซ็นและหลักฐานทั้งหมด</>
                                                             : "เมื่อส่งคำขอ ระบบจะสร้างเอกสาร PDF ตามแบบฟอร์มมาตรฐานให้อัตโนมัติ ฝ่ายเลขาจะตรวจและออกเลขให้"}
                                                 </div>
 
