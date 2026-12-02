@@ -5,8 +5,9 @@ import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // กำหนดการ: one block per day, rows of start–end time + activity + speaker + note.
-// Times run on: a new row starts where the previous one ended, and no row may start before
-// the previous row ends (changing a row pushes the rows after it forward).
+// Times are typed (24-hour, any minute). A new row starts where the previous one ended, but any
+// later start is fine; no row may start before the previous row ends (a later end pushes the rows
+// after it forward) and no row ends before it starts.
 
 export type ScheduleRow = { start: string; end: string; activity: string; speaker: string; note: string };
 export type ScheduleDay = { date: string; rows: ScheduleRow[] };
@@ -56,28 +57,50 @@ const nextDate = (iso: string) => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
-const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
+/** "9", "930", "0930", "9.30", "09:30" → "09:30"; null when it is not a time. */
+export function parseTime(raw: string): string | null {
+    const t = raw.trim().replace(/[.,;\s]/g, ":");
+    let h: number, m: number;
+    const colon = /^(\d{1,2}):(\d{1,2})$/.exec(t);
+    if (colon) { h = Number(colon[1]); m = Number(colon[2]); }
+    else if (/^\d{1,2}$/.test(t)) { h = Number(t); m = 0; }
+    else if (/^\d{3,4}$/.test(t)) { const d = t.padStart(4, "0"); h = Number(d.slice(0, 2)); m = Number(d.slice(2)); }
+    else return null;
+    if (h > 23 || m > 59) return null;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
 
-/** 24-hour HH:MM picker (two selects) — times before `min` cannot be chosen. */
-function TimePick({ value, min, onChange, disabled, label }: { value: string; min?: string; onChange: (t: string) => void; disabled?: boolean; label: string }) {
-    const [h, m] = value.split(":");
-    const minutes = MINUTES.includes(m) ? MINUTES : [...MINUTES, m].sort();
-    const set = (hh: string, mm: string) => {
-        let t = `${hh}:${mm}`;
-        if (min && t < min) t = min;
+/** Typed 24-hour time (any minute). Checked when leaving the box; earlier than `min` is moved up to it. */
+function TimeInput({ value, min, onChange, disabled, label }: { value: string; min?: string; onChange: (t: string) => void; disabled?: boolean; label: string }) {
+    const [draft, setDraft] = React.useState<string | null>(null);
+    const [warn, setWarn] = React.useState("");
+    const commit = () => {
+        if (draft === null) return;
+        const t = parseTime(draft);
+        setDraft(null);
+        if (!t) { setWarn("พิมพ์เวลาแบบ 09:30"); return; }
+        if (min && t < min) { setWarn(`ต้องไม่ก่อน ${min}`); onChange(min); return; }
+        setWarn("");
         onChange(t);
     };
-    const sel = "appearance-none bg-transparent text-center tabular-nums font-semibold text-slate-800 outline-none cursor-pointer disabled:cursor-not-allowed py-2";
     return (
-        <span className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-1.5 focus-within:border-blue-400" aria-label={label}>
-            <select aria-label={`${label} ชั่วโมง`} value={h} disabled={disabled} onChange={e => set(e.target.value, m)} className={sel}>
-                {HOURS.map(x => <option key={x} value={x} disabled={!!min && x < min.slice(0, 2)}>{x}</option>)}
-            </select>
-            <span className="text-slate-400">:</span>
-            <select aria-label={`${label} นาที`} value={m} disabled={disabled} onChange={e => set(h, e.target.value)} className={sel}>
-                {minutes.map(x => <option key={x} value={x} disabled={!!min && `${h}:${x}` < min}>{x}</option>)}
-            </select>
+        <span className="relative inline-flex flex-col">
+            <input
+                type="text" inputMode="numeric" autoComplete="off" aria-label={label} maxLength={5} placeholder="00:00"
+                value={draft ?? value} disabled={disabled}
+                onFocus={e => { setDraft(value); setWarn(""); e.currentTarget.select(); }}
+                onChange={e => {
+                    // keep digits and one separator; "0930" becomes "09:30" as you type
+                    let v = e.target.value.replace(/[^\d:.]/g, "").replace(".", ":");
+                    if (/^\d{4}$/.test(v)) v = `${v.slice(0, 2)}:${v.slice(2)}`;
+                    setDraft(v.slice(0, 5));
+                }}
+                onBlur={commit}
+                onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
+                className={cn("w-[4.6rem] rounded-lg border bg-white px-2 py-2 text-center text-sm font-semibold tabular-nums text-slate-800 outline-none focus:border-blue-400 disabled:opacity-50",
+                    warn ? "border-amber-400" : "border-slate-200")}
+            />
+            {warn && <span className="absolute left-0 top-full mt-0.5 whitespace-nowrap text-[10px] font-bold text-amber-600">{warn}</span>}
         </span>
     );
 }
@@ -132,10 +155,10 @@ export default function ScheduleField({ value, onChange, disabled, label = "ก�
                                 <div key={ri} className="rounded-xl border border-slate-100 bg-white p-3 md:flex md:items-end md:gap-2 md:p-2.5">
                                     <div className="mb-2.5 md:mb-0 md:shrink-0">
                                         <span className="mb-1.5 block text-[10px] font-black uppercase text-slate-400">เวลา</span>
-                                        <span className="flex items-center gap-1.5">
-                                            <TimePick label="เริ่ม" value={r.start} min={prevEnd} disabled={disabled} onChange={t => setRow(di, ri, { start: t })} />
+                                        <span className="flex items-center gap-1.5 pb-3 md:pb-0">
+                                            <TimeInput label="เวลาเริ่ม" value={r.start} min={prevEnd} disabled={disabled} onChange={t => setRow(di, ri, { start: t })} />
                                             <span className="text-slate-400">–</span>
-                                            <TimePick label="สิ้นสุด" value={r.end} min={r.start} disabled={disabled} onChange={t => setRow(di, ri, { end: t })} />
+                                            <TimeInput label="เวลาสิ้นสุด" value={r.end} min={r.start} disabled={disabled} onChange={t => setRow(di, ri, { end: t })} />
                                         </span>
                                     </div>
                                     <div className="grid flex-1 grid-cols-1 gap-2.5 md:grid-cols-[1.6fr_1fr_1fr] md:gap-2">
