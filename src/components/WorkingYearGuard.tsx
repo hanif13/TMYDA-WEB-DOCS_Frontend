@@ -1,7 +1,8 @@
 "use client";
 
 import { useYear } from "@/context/YearContext";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { logout } from "@/lib/logout";
 import { usePathname, useRouter } from "next/navigation";
 import { CalendarX2, Eye, Loader, LogOut } from "lucide-react";
 import { useEffect } from "react";
@@ -24,7 +25,7 @@ export function WorkingYearGuard({ children }: { children: React.ReactNode }) {
     // (likely expired backend token that apiFetch already handled)
     useEffect(() => {
         if (status === "authenticated" && hasLoadError) {
-            signOut({ callbackUrl: "/login" });
+            logout();
         }
     }, [status, hasLoadError]);
 
@@ -48,7 +49,7 @@ export function WorkingYearGuard({ children }: { children: React.ReactNode }) {
                     <CalendarX2 className="w-12 h-12 text-amber-500 mx-auto mb-4" />
                     <h1 className="text-xl font-bold text-slate-800">ยังไม่มีปีการทำงานสำหรับบัญชีนี้</h1>
                     <p className="text-sm text-slate-500 mt-2">ผู้ดูแลระบบยังไม่ได้เพิ่มคุณเข้าปีการทำงานใด หรือปีที่คุณเคยทำงานถูกนำออกแล้ว กรุณาติดต่อผู้ดูแลระบบ</p>
-                    <button onClick={() => signOut({ callbackUrl: "/login" })} className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900">
+                    <button onClick={() => logout()} className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900">
                         <LogOut className="w-4 h-4" />ออกจากระบบ
                     </button>
                 </div>

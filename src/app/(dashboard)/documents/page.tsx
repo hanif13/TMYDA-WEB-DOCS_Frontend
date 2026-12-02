@@ -28,6 +28,11 @@ type FieldDef = {
     sumColumn?: string;
     targetKey?: string;
     items?: { id: string; label: string }[];
+    /** not required (labels such as "สิ่งที่แนบมาด้วย(ถ้ามี)") */
+    optional?: boolean;
+    /** dynamic-budget: a unit next to each amount (กลุ่มเป้าหมาย: 30 คน, 5 โรงเรียน) and the total's label */
+    unitColumn?: boolean;
+    totalLabel?: string;
 };
 
 // ── Form fields per document type ─────────
@@ -43,11 +48,11 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
         { key: "objectives", label: "วัตถุประสงค์", type: "dynamic-list", placeholder: "ระบุวัตถุประสงค์โครงการ...", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" },
         { key: "plan", label: "แผนการดำเนินโครงการ", type: "dynamic-plan", placeholder: "ระบุกิจกรรมและเดือนที่ดำเนินงาน" },
         { key: "location", label: "สถานที่การดำเนินงาน", placeholder: "เช่น ศูนย์เยาวชนฯ" },
-        { key: "targetGroups", label: "กลุ่มเป้าหมาย", type: "dynamic-budget", placeholder: "กลุ่มเป้าหมาย", subLabel: "ระบุกลุ่มเป้าหมายและจำนวน" },
+        { key: "targetGroups", label: "กลุ่มเป้าหมาย", type: "dynamic-budget", placeholder: "กลุ่มเป้าหมาย", subLabel: "ระบุกลุ่มเป้าหมาย จำนวน และหน่วยนับ (เช่น คน, โรงเรียน)", unitColumn: true, totalLabel: "รวมกลุ่มเป้าหมาย" },
         { key: "budgetSources", label: "แหล่งที่มาของงบประมาณ", type: "dynamic-budget", placeholder: "แหล่งทุน", subLabel: "ระบุแหล่งทุนและจำนวนเงิน (บาท)" },
         { key: "budgetItems", label: "งบประมาณที่ใช้ในโครงการ", type: "dynamic-budget", placeholder: "รายการใช้จ่าย", subLabel: "ระบุรายการจ่ายและจำนวนเงิน (บาท)" },
-        { key: "evaluation", label: "การประเมินผล", placeholder: "เช่น แบบสอบถาม ความพึงพอใจ" },
-        { key: "expectedResult", label: "ผลที่คาดว่าจะได้รับ", placeholder: "ผลลัพธ์ที่คาดหวัง...", isTextarea: true }
+        { key: "evaluation", label: "การประเมินผล", type: "dynamic-list", placeholder: "เช่น แบบสอบถามความพึงพอใจ", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" },
+        { key: "expectedResult", label: "ผลที่คาดว่าจะได้รับ", type: "dynamic-list", placeholder: "ผลลัพธ์ที่คาดหวัง...", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" }
     ],
     small_project: [
         { key: "projectName", label: "ชื่อโครงการ", placeholder: "เช่น หะละเกาะฮฺประจำเดือน" },
@@ -60,7 +65,7 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
         { key: "objectives", label: "วัตถุประสงค์", type: "dynamic-list", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" },
         { key: "activities", label: "กิจกรรม", type: "dynamic-list", subLabel: "ลำดับกิจกรรมโดยย่อ" },
         { key: "budgetItems", label: "งบประมาณ", type: "dynamic-budget", subLabel: "ระบุรายการและจำนวนเงิน (เว้นว่างถ้าไม่ใช้งบ)" },
-        { key: "expectedResult", label: "ผลที่คาดว่าจะได้รับ", placeholder: "ผลลัพธ์ที่คาดหวัง...", isTextarea: true }
+        { key: "expectedResult", label: "ผลที่คาดว่าจะได้รับ", type: "dynamic-list", placeholder: "ผลลัพธ์ที่คาดหวัง...", subLabel: "กดเพิ่มเพื่อแบ่งเป็นข้อๆ" }
     ],
     final_report: [
         { key: "projectName", label: "ชื่อโครงการ", placeholder: "เช่น ค่ายร็อบบานีย์ หรือ ค่าย Stand up" },
@@ -167,7 +172,7 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
     invite_committee: [
         { key: "subject", label: "เรื่อง", placeholder: "เช่น ขอเชิญเข้าร่วมประชุมคณะกรรมการ..." },
         { key: "to", label: "เรียน", type: "dynamic-list", subLabel: "ระบุรายชื่อผู้รับเชิญ (เพิ่มได้)" },
-        { key: "attachments", label: "สิ่งที่แนบมาด้วย(ถ้ามี)", placeholder: "เช่น กำหนดการ หรือระเบียบวาระ" },
+        { key: "attachments", label: "สิ่งที่แนบมาด้วย(ถ้ามี)", placeholder: "เช่น กำหนดการ หรือระเบียบวาระ", optional: true },
         { key: "paragraphs", label: "เนื้อหาย่อหน้า", type: "dynamic-list", subLabel: "เพิ่มเนื้อความแต่ละย่อหน้า" },
         { key: "conclusion", label: "ย่อหน้าสุดท้าย(สรุป)", placeholder: "ระบุข้อความสรุปจบ...", isTextarea: true },
         { key: "signer", label: "ผู้เชิญลงลายเซ็น", placeholder: "ชื่อ-นามสกุล" },
@@ -188,7 +193,7 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
     invite_external: [
         { key: "subject", label: "เรื่อง", placeholder: "เช่น ขอเชิญเข้าร่วมโครงการ..." },
         { key: "to", label: "เรียน", type: "dynamic-list", subLabel: "ระบุรายชื่อผู้รับเชิญ (เพิ่มได้)" },
-        { key: "attachments", label: "สิ่งที่แนบมาด้วย(ถ้ามี)", placeholder: "เช่น กำหนดการ หรือโครงการ" },
+        { key: "attachments", label: "สิ่งที่แนบมาด้วย(ถ้ามี)", placeholder: "เช่น กำหนดการ หรือโครงการ", optional: true },
         { key: "paragraphs", label: "เนื้อหาย่อหน้า", type: "dynamic-list", subLabel: "เพิ่มเนื้อความแต่ละย่อหน้า" },
         { key: "conclusion", label: "ย่อหน้าสุดท้าย(สรุป)", placeholder: "ระบุข้อความสรุปจบ...", isTextarea: true },
         { key: "signer", label: "ผู้เชิญลงลายเซ็น", placeholder: "ชื่อ-นามสกุล" },
@@ -402,7 +407,7 @@ const FlexibleContentField = ({ field, value, onChange }: { field: FieldDef; val
 
                         <div className="flex items-center gap-2 mb-3">
                             <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-slate-100 text-slate-500">
-                                {block.type === 'text' ? 'ย่อหน้าข้อความ' : block.type === 'list' ? 'รายการหัวข้อ' : 'ตารางงบประมาณ'}
+                                {block.type === 'text' ? 'ย่อหน้าข้อความ' : block.type === 'list' ? 'หัวข้อและรายการย่อย' : 'ตารางงบประมาณ'}
                             </span>
                         </div>
 
@@ -415,16 +420,21 @@ const FlexibleContentField = ({ field, value, onChange }: { field: FieldDef; val
 
                         {block.type === 'list' && (
                             <div className="space-y-2">
+                                <input type="text" value={block.title ?? ""}
+                                    onChange={e => updateBlock(bIdx, { title: e.target.value })}
+                                    placeholder="หัวข้อหลัก (ไม่บังคับ) เช่น คุณสมบัติของผู้ได้รับการเสนอชื่อ"
+                                    className="w-full bg-white border border-indigo-200 rounded-lg px-3 py-2 text-sm font-semibold outline-none focus:border-indigo-400" />
+                                <p className="text-[10px] text-slate-400 ml-1">{block.title?.trim() ? "หัวข้อหลักจะขึ้นเป็นข้อ 1, 2, 3 … และหัวข้อย่อยเป็น 1.1, 1.2 …" : "ไม่มีหัวข้อหลัก: รายการจะขึ้นเป็นข้อ 1, 2, 3 …"}</p>
                                 {block.items.map((item: string, iIdx: number) => (
                                     <div key={iIdx} className="flex gap-2">
-                                        <div className="w-6 h-8 flex items-center justify-center text-slate-300 font-bold">•</div>
+                                        <div className="w-8 h-8 flex items-center justify-center text-slate-400 text-xs font-bold">{block.title?.trim() ? `${(blocks.slice(0, bIdx + 1).filter((b: any) => b.type === 'list' && b.title?.trim()).length)}.${iIdx + 1}` : `${iIdx + 1}.`}</div>
                                         <input type="text" value={item}
                                             onChange={e => {
                                                 const newItems = [...block.items];
                                                 newItems[iIdx] = e.target.value;
                                                 updateBlock(bIdx, { items: newItems });
                                             }}
-                                            placeholder="ข้อความรายการ..."
+                                            placeholder={block.title?.trim() ? "หัวข้อย่อย..." : "ข้อความรายการ..."}
                                             className="flex-1 bg-slate-50/50 border border-slate-100 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-indigo-400 focus:bg-white" />
                                         {block.items.length > 1 && (
                                             <button type="button" onClick={() => updateBlock(bIdx, { items: block.items.filter((_: any, i: number) => i !== iIdx) })}
@@ -436,7 +446,7 @@ const FlexibleContentField = ({ field, value, onChange }: { field: FieldDef; val
                                 ))}
                                 <button type="button" onClick={() => updateBlock(bIdx, { items: [...block.items, ""] })}
                                     className="text-[10px] font-bold text-indigo-600 hover:underline uppercase ml-8 mt-1">
-                                    + เพิ่มรายการ
+                                    + {block.title?.trim() ? "เพิ่มหัวข้อย่อย" : "เพิ่มรายการ"}
                                 </button>
                             </div>
                         )}
@@ -491,7 +501,7 @@ const FlexibleContentField = ({ field, value, onChange }: { field: FieldDef; val
                 </button>
                 <button type="button" onClick={() => addBlock('list')}
                     className="flex-1 min-w-[120px] flex items-center justify-center gap-2 bg-white border border-indigo-200 rounded-xl px-3 py-2.5 text-xs font-bold text-indigo-600 hover:bg-indigo-50 transition-all shadow-sm">
-                    <Plus className="w-3.5 h-3.5" /> รายการหัวข้อ
+                    <Plus className="w-3.5 h-3.5" /> หัวข้อ/รายการ
                 </button>
                 <button type="button" onClick={() => addBlock('budget')}
                     className="flex-1 min-w-[120px] flex items-center justify-center gap-2 bg-white border border-indigo-200 rounded-xl px-3 py-2.5 text-xs font-bold text-indigo-600 hover:bg-indigo-50 transition-all shadow-sm">
@@ -926,7 +936,7 @@ function DocumentsPageContent() {
                     f.columns.forEach(c => emptyRow[c.id] = "");
                     initialFields[f.key] = [emptyRow];
                 } else if (f.type === "dynamic-budget") {
-                    initialFields[f.key] = [{ title: "", amount: "" }];
+                    initialFields[f.key] = [{ title: "", amount: "", ...(f.unitColumn ? { unit: "คน" } : {}) }];
                 } else if (f.type === "dynamic-plan") {
                     initialFields[f.key] = [{ activity: "", months: [] }];
                 } else if (f.type === "evaluation-table") {
@@ -1234,7 +1244,8 @@ function DocumentsPageContent() {
                                                     }
 
                                                     if (f.type === "dynamic-list") {
-                                                        const list = Array.isArray(value) ? value : [""];
+                                                        const list = Array.isArray(value) ? value
+                                                            : typeof value === "string" && value.trim() ? value.split(/\r?\n/).map(x => x.trim()).filter(Boolean) : [""];
                                                         return (
                                                             <div key={f.key} className="space-y-2">
                                                                 <div className="flex justify-between items-end">
@@ -1277,8 +1288,10 @@ function DocumentsPageContent() {
                                                     }
 
                                                     if (f.type === "dynamic-budget") {
-                                                        const list = Array.isArray(value) ? value : [{ title: "", amount: "" }];
+                                                        const list = Array.isArray(value) ? value : [{ title: "", amount: "", ...(f.unitColumn ? { unit: "คน" } : {}) }];
                                                         const total = list.reduce((sum: number, item: any) => sum + (Number(item.amount) || 0), 0);
+                                                        // one unit for the total when every row uses the same one
+                                                        const units = Array.from(new Set(list.map((it: any) => String(it.unit ?? "").trim() || "คน")));
                                                         return (
                                                             <div key={f.key} className="space-y-2">
                                                                 <div className="flex justify-between items-end">
@@ -1287,7 +1300,7 @@ function DocumentsPageContent() {
                                                                         {f.subLabel && <p className="text-[10px] text-slate-400">{f.subLabel}</p>}
                                                                     </div>
                                                                     {!f.readonly && (
-                                                                        <button type="button" onClick={() => setField(f.key, JSON.stringify([...list, { title: "", amount: "" }]))}
+                                                                        <button type="button" onClick={() => setField(f.key, JSON.stringify([...list, { title: "", amount: "", ...(f.unitColumn ? { unit: "คน" } : {}) }]))}
                                                                             className="text-blue-600 hover:text-blue-700 text-xs font-bold flex items-center gap-1">
                                                                             <Plus className="w-3 h-3" /> เพิ่มรายการ
                                                                         </button>
@@ -1315,6 +1328,17 @@ function DocumentsPageContent() {
                                                                                 }}
                                                                                 placeholder="0"
                                                                                 className="w-24 border-none bg-transparent outline-none text-sm text-right px-2 font-bold text-blue-600 disabled:opacity-50" />
+                                                                            {f.unitColumn && (
+                                                                                <input type="text" value={item.unit ?? ""} aria-label="หน่วยนับ"
+                                                                                    disabled={f.readonly}
+                                                                                    onChange={e => {
+                                                                                        const newList = [...list];
+                                                                                        newList[idx] = { ...item, unit: e.target.value };
+                                                                                        setField(f.key, JSON.stringify(newList));
+                                                                                    }}
+                                                                                    placeholder="หน่วย"
+                                                                                    className="w-20 border border-slate-100 rounded-lg bg-slate-50 outline-none text-sm text-center px-2 py-1 disabled:opacity-50" />
+                                                                            )}
                                                                             {!f.readonly && list.length > 1 && (
                                                                                 <button type="button" onClick={() => {
                                                                                     const newList = list.filter((_: any, i: number) => i !== idx);
@@ -1327,8 +1351,8 @@ function DocumentsPageContent() {
                                                                     ))}
                                                                 </div>
                                                                 <div className="flex justify-between items-center bg-blue-50/70 p-3 rounded-xl border border-blue-100 mt-2">
-                                                                    <span className="text-xs font-black text-blue-700 uppercase tracking-widest">ผลรวมยอดเบิก (บาท)</span>
-                                                                    <span className="text-lg font-black text-blue-700">{total.toLocaleString()}</span>
+                                                                    <span className="text-xs font-black text-blue-700 uppercase tracking-widest">{f.totalLabel ?? "ผลรวมยอดเบิก (บาท)"}</span>
+                                                                    <span className="text-lg font-black text-blue-700">{total.toLocaleString()}{f.unitColumn && units.length === 1 ? ` ${units[0]}` : ""}</span>
                                                                 </div>
                                                             </div>
                                                         );
@@ -1570,20 +1594,20 @@ function DocumentsPageContent() {
 
                                                     return (
                                                         <div key={f.key}>
-                                                            <label className="text-sm font-semibold text-slate-700 mb-1.5 block">{f.label} *</label>
+                                                            <label className="text-sm font-semibold text-slate-700 mb-1.5 block">{f.label}{f.optional ? "" : " *"}</label>
                                                             {f.type === "date" ? (
-                                                                <input type="date" required value={value ?? ""}
+                                                                <input type="date" required={!f.optional} value={value ?? ""}
                                                                     disabled={f.readonly}
                                                                     onChange={e => setField(f.key, e.target.value)}
                                                                     className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50 outline-none focus:border-blue-400 focus:bg-white disabled:opacity-50" />
                                                             ) : f.isTextarea ? (
-                                                                <textarea rows={3} required value={value ?? ""}
+                                                                <textarea rows={3} required={!f.optional} value={value ?? ""}
                                                                     disabled={f.readonly}
                                                                     onChange={e => setField(f.key, e.target.value)}
                                                                     placeholder={f.placeholder}
                                                                     className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50 outline-none focus:border-blue-400 focus:bg-white resize-none disabled:opacity-50" />
                                                             ) : (
-                                                                <input type={f.type ?? "text"} required value={value ?? ""}
+                                                                <input type={f.type ?? "text"} required={!f.optional} value={value ?? ""}
                                                                     disabled={f.readonly}
                                                                     onChange={e => setField(f.key, e.target.value)}
                                                                     placeholder={f.placeholder}
@@ -1914,13 +1938,13 @@ function DocumentsPageContent() {
                                                                         {isArray && (v as any[]).map((item, idx) => (
                                                                             <div key={idx} className="flex justify-between items-center text-sm p-2.5 bg-slate-50 rounded-xl border border-slate-100">
                                                                                 <span className="text-slate-600 font-medium">{item.title || item.item || item.name}</span>
-                                                                                <span className="font-bold text-blue-600">{Number(item.amount).toLocaleString()}</span>
+                                                                                <span className="font-bold text-blue-600">{Number(item.amount).toLocaleString()}{fieldDef.unitColumn ? ` ${String(item.unit ?? "").trim() || "คน"}` : ""}</span>
                                                                             </div>
                                                                         ))}
                                                                         {isArray && (v as any[]).length > 0 && (
                                                                             <div className="flex justify-between items-center text-sm p-3 bg-blue-50/50 rounded-xl border border-blue-100 font-black text-blue-700">
                                                                                 <span>รวมทั้งหมด</span>
-                                                                                <span>{((v as any[]).reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0)).toLocaleString()} <span className="text-[10px] ml-1">บาท</span></span>
+                                                                                <span>{((v as any[]).reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0)).toLocaleString()} {!fieldDef.unitColumn && <span className="text-[10px] ml-1">บาท</span>}</span>
                                                                             </div>
                                                                         )}
                                                                     </div>
@@ -2012,6 +2036,9 @@ function DocumentsPageContent() {
                                                                         <div key={idx} className="bg-white border border-slate-100 rounded-xl p-3 shadow-sm">
                                                                             {block.type === 'text' && (
                                                                                 <p className="text-sm text-slate-700 whitespace-pre-wrap">{block.value}</p>
+                                                                            )}
+                                                                            {block.type === 'list' && block.title && (
+                                                                                <p className="text-sm font-bold text-slate-800 mb-1.5">{block.title}</p>
                                                                             )}
                                                                             {block.type === 'list' && (
                                                                                 <ul className="space-y-1.5">

@@ -5,7 +5,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { LayoutDashboard, FileText, FolderKanban, Settings, BarChart3, Users, ChevronDown, LogOut, BadgePlus, Bell, Star, BookMarked, CalendarDays, Receipt, KeyRound, UserCircle, Shield, Wallet, ChevronRight, Inbox, Languages, UserPlus, Globe, Newspaper, Megaphone, Building2, MessagesSquare, HandHeart, UserCheck, FileSignature, Mail, MailCheck, UserRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useYear } from '@/context/YearContext';
-import { useSession, signOut } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
+import { logout } from '@/lib/logout';
 import { useState, useEffect, useRef } from 'react';
 import { hasPermission } from '@/config/permissions';
 
@@ -375,7 +376,7 @@ export function Sidebar({
                                     </button>
                                     <div className="h-px bg-white/5 my-1" />
                                     <button
-                                        onClick={() => signOut()}
+                                        onClick={() => logout()}
                                         className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors"
                                     >
                                         <LogOut className="w-4 h-4" />
