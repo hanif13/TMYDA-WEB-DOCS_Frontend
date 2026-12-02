@@ -10,16 +10,14 @@ import { SignatureCard } from "@/components/profile/SignatureCard";
 
 const ROLE_CONFIG: Record<string, { label: string; color: string; bgColor: string; borderColor: string; icon: string }> = {
     SUPER_ADMIN: { label: 'ผู้ดูแลระบบ', color: 'text-amber-600', bgColor: 'bg-amber-50', borderColor: 'border-amber-200', icon: '🛡️' },
-    ADMIN: { label: 'ผู้ใช้งาน', color: 'text-blue-600', bgColor: 'bg-blue-50', borderColor: 'border-blue-200', icon: '👤' },
-    FINANCE: { label: 'ผู้จัดการการเงิน', color: 'text-emerald-600', bgColor: 'bg-emerald-50', borderColor: 'border-emerald-200', icon: '💰' },
-    VIEWER: { label: 'ผู้ใช้ทั่วไป', color: 'text-slate-600', bgColor: 'bg-slate-50', borderColor: 'border-slate-200', icon: '👁️' },
+    USER: { label: 'ผู้ใช้งาน', color: 'text-blue-600', bgColor: 'bg-blue-50', borderColor: 'border-blue-200', icon: '👤' },
 };
 
 export default function ProfilePage() {
     const { data: session } = useSession();
     const user = session?.user as any;
-    const role = user?.role || "VIEWER";
-    const roleConfig = ROLE_CONFIG[role] || ROLE_CONFIG.VIEWER;
+    const role = user?.role || "USER";
+    const roleConfig = ROLE_CONFIG[role] || ROLE_CONFIG.USER;
 
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");

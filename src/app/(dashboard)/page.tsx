@@ -18,7 +18,7 @@ import { getDeptStyle } from "@/lib/dept-styles";
 export default function DashboardPage() {
   const { data: session } = useSession();
   const { selectedYear } = useYear();
-  const userRole = (session?.user as any)?.role || "VIEWER";
+  const userRole = (session?.user as any)?.role || "USER";
   const userPermissions: string[] = (session?.user as any)?.permissions || [];
   const isViewer = userRole !== "SUPER_ADMIN" && !userPermissions.includes('projects.edit');
 

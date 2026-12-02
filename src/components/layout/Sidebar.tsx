@@ -81,9 +81,7 @@ export const navGroups = [
 // Role display config
 const ROLE_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
     SUPER_ADMIN: { label: 'ผู้ดูแลระบบ', color: 'text-amber-400', bgColor: 'bg-amber-500/20' },
-    ADMIN: { label: 'ผู้ใช้งาน', color: 'text-blue-400', bgColor: 'bg-blue-500/20' },
-    FINANCE: { label: 'ผู้จัดการการเงิน', color: 'text-emerald-400', bgColor: 'bg-emerald-500/20' },
-    VIEWER: { label: 'ผู้ใช้ทั่วไป', color: 'text-slate-400', bgColor: 'bg-slate-500/20' },
+    USER: { label: 'ผู้ใช้งาน', color: 'text-blue-400', bgColor: 'bg-blue-500/20' },
 };
 
 export function Sidebar({ 
@@ -110,8 +108,8 @@ export function Sidebar({
     const profileRef = useRef<HTMLDivElement>(null);
 
     const user = session?.user as any;
-    const role = user?.role || 'VIEWER';
-    const roleConfig = ROLE_CONFIG[role] || ROLE_CONFIG.VIEWER;
+    const role = user?.role || 'USER';
+    const roleConfig = ROLE_CONFIG[role] || ROLE_CONFIG.USER;
 
     const [isProfileIncomplete, setIsProfileIncomplete] = useState(false);
     const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});

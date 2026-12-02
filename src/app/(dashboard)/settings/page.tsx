@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 export default function SettingsPage() {
     const { data: session } = useSession();
-    const userRole = (session?.user as any)?.role || "VIEWER";
+    const userRole = (session?.user as any)?.role || "USER";
     const isViewer = userRole !== "SUPER_ADMIN";
 
     const [orgName, setOrgName] = useState("ฟิตยะตุลฮัก");

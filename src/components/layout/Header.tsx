@@ -88,9 +88,7 @@ export function Header({
                         <div className="hidden lg:flex flex-col">
                             <span className="text-[13px] font-bold text-slate-700 leading-tight">{user?.name || 'ผู้ใช้งาน'}</span>
                             <span className="text-[10px] text-slate-400 leading-tight">
-                                {user?.role === 'SUPER_ADMIN' ? 'ผู้ดูแลระบบ' : 
-                                 user?.role === 'ADMIN' ? 'ผู้ใช้งาน' :
-                                 user?.role === 'FINANCE' ? 'ผู้จัดการการเงิน' : 'ผู้ใช้ทั่วไป'}
+                                {user?.role === 'SUPER_ADMIN' ? 'ผู้ดูแลระบบ' : 'ผู้ใช้งาน'}
                             </span>
                         </div>
                     </div>

@@ -107,8 +107,8 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
 export default function CalendarPage() {
     const { data: session } = useSession();
-    const userRole = (session?.user as any)?.role || "VIEWER";
-    const canEdit = userRole === "SUPER_ADMIN" || userRole === "ADMIN";
+    const userRole = (session?.user as any)?.role || "USER";
+    const canEdit = userRole === "SUPER_ADMIN" || ((session?.user as any)?.permissions || []).includes("calendar.edit");
 
     const { selectedYear } = useYear();
     const [viewMode, setViewMode] = useState<ViewMode>("month");

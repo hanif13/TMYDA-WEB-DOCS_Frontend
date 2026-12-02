@@ -43,7 +43,7 @@ const docTypeColors: Record<string, string> = {
 export default function ProjectsPage() {
     const { data: session } = useSession();
     const { selectedYear } = useYear();
-    const userRole = (session?.user as any)?.role || "VIEWER";
+    const userRole = (session?.user as any)?.role || "USER";
     const userPermissions: string[] = (session?.user as any)?.permissions || [];
     const isViewer = userRole !== "SUPER_ADMIN" && !userPermissions.includes('projects.edit');
     const router = useRouter();
@@ -603,8 +603,8 @@ export default function ProjectsPage() {
 
 function ProjectDetailModal({ id, onClose, onUpdate, allDocs, departments }: { id: string, onClose: () => void, onUpdate: () => void, allDocs: any[], departments: Department[] }) {
     const { data: session } = useSession();
-    const userRole = (session?.user as any)?.role || "VIEWER";
-    const isViewer = userRole === "VIEWER" || userRole === "FINANCE";
+    const userRole = (session?.user as any)?.role || "USER";
+    const isViewer = userRole !== "SUPER_ADMIN" && !((session?.user as any)?.permissions || []).includes("projects.edit");
     const [project, setProject] = useState<Project | null>(null);
     const [tab, setTab] = useState<"info" | "docs">("info");
     const [isLoading, setIsLoading] = useState(true);

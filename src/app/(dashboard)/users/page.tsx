@@ -11,13 +11,12 @@ import {
 } from "@/lib/api";
 import { useYear } from "@/context/YearContext";
 import { AddExistingUserModal, UserYearsEditor } from "@/components/users/UserYears";
-import { PERMISSION_CATALOG, ROLE_PRESETS, getDefaultPermissions } from "@/config/permissions";
+import { PERMISSION_CATALOG, PERMISSION_PRESETS, getDefaultPermissions, normalizeRole } from "@/config/permissions";
 
+// Two roles: ผู้ดูแลระบบ manages the whole system; ผู้ใช้งาน does what the ผู้ดูแลระบบ ticks for them (per year).
 const ROLES_CONFIG: Record<string, { label: string; color: string; desc: string }> = {
-    SUPER_ADMIN: { label: 'ผู้ดูแลระบบ', color: 'bg-amber-100 text-amber-700 border-amber-200', desc: 'ทำได้ทุกอย่าง (สูงสุด 3 คน)' },
-    ADMIN: { label: 'ผู้ใช้งาน', color: 'bg-blue-100 text-blue-700 border-blue-200', desc: 'จัดการโครงการ เอกสาร คณะกรรมการ' },
-    FINANCE: { label: 'ผู้จัดการการเงิน', color: 'bg-emerald-100 text-emerald-700 border-emerald-200', desc: 'จัดการรายรับ-รายจ่าย' },
-    VIEWER: { label: 'ผู้ใช้ทั่วไป', color: 'bg-slate-100 text-slate-600 border-slate-200', desc: 'ดูข้อมูล ขอเอกสาร ดาวน์โหลด' },
+    SUPER_ADMIN: { label: 'ผู้ดูแลระบบ', color: 'bg-amber-100 text-amber-700 border-amber-200', desc: 'จัดการระบบทั้งหมด: ผู้ใช้และสิทธิ์ ปีการทำงาน โครงสร้าง การอนุมัติเอกสาร (สูงสุด 3 คน)' },
+    USER: { label: 'ผู้ใช้งาน', color: 'bg-blue-100 text-blue-700 border-blue-200', desc: 'ทำงานได้ตามสิทธิ์ที่ผู้ดูแลระบบเลือกให้ เช่น ขอเอกสาร การเงิน สื่อ เว็บไซต์' },
 };
 
 const ROLES = Object.keys(ROLES_CONFIG);
@@ -28,7 +27,8 @@ export default function UsersPage() {
     const isSuperAdmin = (session?.user as any)?.role === "SUPER_ADMIN";
     const userPerms: string[] = (session?.user as any)?.permissions || [];
     const canViewUsers = isSuperAdmin || userPerms.includes('users.view');
-    const canEditUsers = isSuperAdmin || userPerms.includes('users.edit');
+    // only the ผู้ดูแลระบบ adds people and sets what they may do
+    const canEditUsers = isSuperAdmin;
     const { selectedYear, availableYears } = useYear();
     const [showAddExisting, setShowAddExisting] = useState(false);
 
@@ -49,7 +49,7 @@ export default function UsersPage() {
         username: "",
         password: "",
         name: "",
-        role: "VIEWER",
+        role: "USER",
         departmentId: "",
         email: "",
         phoneNumber: "",
@@ -109,7 +109,7 @@ export default function UsersPage() {
                 username: user.username,
                 password: "", // Don't show password
                 name: user.name,
-                role: user.role,
+                role: normalizeRole(user.role),
                 departmentId: user.departmentId || "",
                 email: user.email || "",
                 phoneNumber: user.phoneNumber || "",
@@ -125,7 +125,7 @@ export default function UsersPage() {
                 username: "",
                 password: "",
                 name: "",
-                role: "VIEWER",
+                role: "USER",
                 departmentId: dbDepartments.length > 0 ? dbDepartments[0].id : "",
                 email: "",
                 phoneNumber: "",
@@ -133,7 +133,7 @@ export default function UsersPage() {
                 subDepartment: "",
                 position: "",
                 access: "edit",
-                permissions: getDefaultPermissions("VIEWER")
+                permissions: getDefaultPermissions()
             });
         }
         setShowModal(true);
@@ -208,7 +208,7 @@ export default function UsersPage() {
         const headers = ["username", "password", "name", "department", "subdepartment", "role"];
         const rows = [
             ["user01", "123456", "สมชาย ใจดี", "สมาคมฯ", "งานบุคคล", "ผู้ใช้งาน"],
-            ["user02", "password123", "สมหญิง รักเรียน", "กอฮา", "งานโครงการ", "ผู้ใช้ทั่วไป"]
+            ["user02", "password123", "สมหญิง รักเรียน", "กอฮา", "งานโครงการ", "ผู้ใช้งาน"]
         ];
 
         const csvContent = "\ufeff" + // UTF-8 BOM for Excel
@@ -280,9 +280,9 @@ export default function UsersPage() {
             </div>
 
             {/* Role Summary Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {ROLES.map((role) => {
-                    const count = users.filter(u => u.role === role).length;
+                    const count = users.filter(u => normalizeRole(u.role) === role).length;
                     const cfg = ROLES_CONFIG[role];
                     return (
                         <div key={role} className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
@@ -383,9 +383,9 @@ export default function UsersPage() {
                                         <td className="px-5 py-5">
                                             <span className={cn(
                                                 "px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border",
-                                                ROLES_CONFIG[user.role]?.color || "bg-slate-100 text-slate-600 border-slate-200"
+                                                ROLES_CONFIG[normalizeRole(user.role)].color
                                             )}>
-                                                {ROLES_CONFIG[user.role]?.label || user.role}
+                                                {ROLES_CONFIG[normalizeRole(user.role)].label}
                                             </span>
                                         </td>
                                         <td className="px-5 py-5">
@@ -473,10 +473,11 @@ export default function UsersPage() {
                                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">ระดับสิทธิ์ *</label>
                                     <select required className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3.5 text-sm font-bold outline-none" value={formData.role} onChange={e => {
                                         const newRole = e.target.value;
+                                        // switching role keeps the ticked permissions (a new ผู้ใช้งาน starts from พื้นฐาน)
                                         setFormData(prev => ({
                                             ...prev,
                                             role: newRole,
-                                            permissions: getDefaultPermissions(newRole)
+                                            permissions: newRole === 'USER' && !prev.permissions.length ? getDefaultPermissions() : prev.permissions
                                         }));
                                     }}>
                                         {ROLES.map(role => {
@@ -548,21 +549,32 @@ export default function UsersPage() {
                             <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
                                 <div className="flex items-center justify-between mb-4">
                                     <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                                        <ShieldCheck className="w-4 h-4" /> สิทธิ์การเข้าถึง — {ROLES_CONFIG[formData.role]?.label || formData.role}
+                                        <ShieldCheck className="w-4 h-4" /> สิทธิ์ของผู้ใช้คนนี้ ปี {selectedYear}
                                     </h4>
-                                    <button
-                                        type="button"
-                                        onClick={() => setFormData(prev => ({ ...prev, permissions: getDefaultPermissions(prev.role) }))}
-                                        className="text-[10px] font-bold text-blue-500 hover:text-blue-700 transition-colors"
-                                    >
-                                        รีเซ็ตเป็นค่าเริ่มต้น
-                                    </button>
+                                    {formData.role !== 'SUPER_ADMIN' && (
+                                        <button type="button" onClick={() => setFormData(prev => ({ ...prev, permissions: [] }))}
+                                            className="text-[10px] font-bold text-slate-400 hover:text-rose-600 transition-colors">ล้างทั้งหมด</button>
+                                    )}
                                 </div>
+                                {formData.role !== 'SUPER_ADMIN' && (
+                                    <div className="mb-4">
+                                        <p className="mb-1.5 text-[11px] text-slate-500">เลือกชุดสิทธิ์สำเร็จรูปเพื่อติ๊กให้เร็ว แล้วปรับรายข้อด้านล่างได้ (เพิ่มเข้าไปจากที่ติ๊กไว้)</p>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {Object.entries(PERMISSION_PRESETS).map(([id, p]) => (
+                                                <button key={id} type="button" title={p.label}
+                                                    onClick={() => setFormData(prev => ({ ...prev, permissions: Array.from(new Set([...prev.permissions, ...p.permissions])) }))}
+                                                    className="rounded-full border border-blue-200 bg-white px-3 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-50">
+                                                    + {p.label.split(" — ")[0]}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
 
                                 {formData.role === 'SUPER_ADMIN' ? (
                                     <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200/60 rounded-xl">
                                         <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0" />
-                                        <p className="text-sm text-amber-800 font-medium">ผู้ดูแลระบบมีสิทธิ์เข้าถึงทุกหน้าโดยอัตโนมัติ ไม่สามารถจำกัดสิทธิ์ได้</p>
+                                        <p className="text-sm text-amber-800 font-medium">ผู้ดูแลระบบจัดการระบบได้ทั้งหมด ทุกปี โดยไม่ต้องเลือกสิทธิ์</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-4">
@@ -719,7 +731,7 @@ export default function UsersPage() {
                                                 <ul className="text-[11px] text-blue-700/80 font-bold space-y-1 mt-2 list-disc pl-4">
                                                     <li>ไฟล์ต้องเป็นรูปแบบ CSV (UTF-8) เท่านั้น</li>
                                                     <li>หัวตารางต้องมี: username, password, name, department, role</li>
-                                                    <li>ระดับสิทธิ์ระบุเป็น: ผู้ดูแลระบบ, ผู้ใช้งาน, ผู้จัดการการเงิน, ผู้ใช้ทั่วไป</li>
+                                                    <li>คอลัมน์ role ระบุเป็น: ผู้ดูแลระบบ หรือ ผู้ใช้งาน (ได้สิทธิ์พื้นฐาน) · ใส่ เจ้าหน้าที่ หรือ การเงิน เพื่อให้ได้ชุดสิทธิ์นั้น แล้วปรับรายคนภายหลัง</li>
                                                     <li>หากมี username เดิมในระบบ ระบบจะทำการ "อัปเดตทับ" ข้อมูลเดิม</li>
                                                 </ul>
                                             </div>
