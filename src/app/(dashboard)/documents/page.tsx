@@ -15,6 +15,7 @@ import { DocRequest, StoredDocument } from "@/lib/types";
 import { fetchDocumentRequests, createDocumentRequest, updateDocumentRequest, deleteDocumentRequest, fetchDepartments, uploadImages, getMediaUrl, fetchDocuments, createDocument, fetchSigners, submitRequest, previewRequestPdf, fetchRequestPdf, fetchRequestSteps, issueRequestDocument, apiErrorMessage, fetchFlowSettings, type Signer, type RequestStep, type FlowSettings } from "@/lib/api";
 import { useYear } from "@/context/YearContext";
 import UserPicker from "@/components/UserPicker";
+import RequestDetailModal from "./RequestDetailModal";
 
 type FieldDef = {
     key: string;
@@ -1774,339 +1775,38 @@ function DocumentsPageContent() {
             </div>
 
             {/* ─── REQUEST DETAIL MODAL ─── */}
-            {selectedRequest && (
-                <div className="fixed inset-0 bg-[#0f172a]/60 backdrop-blur-sm z-[10000] flex items-center justify-center p-4 animate-in fade-in duration-300 overflow-y-auto" onClick={() => setSelectedRequest(null)}>
-                    <div className="bg-white rounded-[2.5rem] w-full max-w-6xl shadow-2xl overflow-hidden flex flex-col my-auto max-h-[95vh] animate-in zoom-in-95 duration-300 pointer-events-auto select-text" onClick={e => e.stopPropagation()}>
-                        {/* Modal Header */}
-                        <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/30">
+            {selectedRequest && (() => {
+                const typeDef = ALL_REQUEST_TYPES.find(r => r.label === selectedRequest.requestType);
+                const rtId = typeDef?.id ?? "";
+                const isSignerType = SIGNER_TYPES.has(rtId);
+                const isMine = selectedRequest.requestedById === currentUserId;
+                const returned = requestSteps.find(x => x.status === "returned");
+                const isFinal = !!(selectedRequest.resultDocId || (selectedRequest.status === "เสร็จสิ้น" && selectedRequest.pdfPath));
+                const showResult = isManager || !!selectedRequest.resultDocId;
+                const canFinish = isManager && MANUAL.has(selectedRequest.status) && !requestSteps.length;
+                const canEdit = !canFinish && ((isManager && MANUAL.has(selectedRequest.status)) || EDITABLE.has(selectedRequest.status));
+                const canIssue = !isSignerType && requestSteps.length === 0 && isManager && !selectedRequest.resultDocId;
+                return (
+                    <RequestDetailModal
+                        request={selectedRequest}
+                        typeLabel={selectedRequest.requestType}
+                        typeIcon={typeDef?.icon}
+                        fieldsConfig={REQUEST_FIELDS[rtId] || []}
+                        steps={requestSteps}
+                        stepRoleLabel={STEP_ROLE_LABEL}
+                        canSetStatus={!isViewer}
+                        onSetStatus={s => handleUpdateStatus(selectedRequest.id, s as "รอดำเนินการ" | "กำลังดำเนินการ" | "เสร็จสิ้น")}
+                        onClose={() => setSelectedRequest(null)}
+                        notice={returned?.note && selectedRequest.status === "ส่งกลับแก้ไข" ? (
+                            <p className="text-sm text-rose-800 bg-rose-50 border border-rose-100 rounded-2xl px-4 py-3 leading-relaxed">
+                                <b>สิ่งที่ต้องแก้ไข:</b> {returned.note}{isMine && <> — กด &quot;แก้ไขคำขอ&quot; แล้วส่งใหม่ได้เลย</>}
+                                <span className="block mt-1 text-xs text-rose-600">{returned.restart ? "เมื่อส่งใหม่ จะเริ่มอนุมัติใหม่ตั้งแต่ขั้นแรก (ทุกขั้นลงนามใหม่)" : `เมื่อส่งใหม่ จะกลับไปที่ ${returned.actorName ?? "ผู้ส่งกลับ"} โดยตรง`}</span>
+                            </p>
+                        ) : undefined}
+                        resultSection={showResult ? (
                             <div>
-                                <div className="flex items-center gap-2 mb-1">
-                                    <span className="text-sm">{ALL_REQUEST_TYPES.find(r => r.label === selectedRequest?.requestType)?.icon || "📄"}</span>
-                                    <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest bg-blue-50 px-2 py-0.5 rounded-md">
-                                        {selectedRequest?.requestType}
-                                    </span>
-                                </div>
-                                <h2 className="text-xl font-black text-slate-900 leading-tight">รายละเอียดคำขอจัดทำเอกสาร</h2>
-                                <p className="text-xs font-bold text-slate-400 mt-0.5">ส่งคำขอเมื่อ {selectedRequest?.requestedAt}</p>
-                            </div>
-                            <button onClick={() => setSelectedRequest(null)} className="h-10 w-10 flex items-center justify-center rounded-2xl bg-white border border-slate-200 text-slate-400 hover:text-slate-900 hover:border-slate-300 transition-all shadow-sm">
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-
-                        {/* Modal Body */}
-                        <div className="flex-1 p-6 md:p-8 overflow-y-auto">
-                            {/* Requester Summary */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-                                <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
-                                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">ผู้ขอจัดทำ</p>
-                                    <p className="font-bold text-slate-800">{selectedRequest?.requestedBy}</p>
-                                </div>
-                                <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
-                                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">หน่วยงาน/สังกัด</p>
-                                    <p className="font-bold text-slate-800">{selectedRequest?.department}</p>
-                                </div>
-                            </div>
-
-                            {/* Status Section */}
-                            {!isViewer && (
-                                <div className="mb-8">
-                                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">สถานะปัจจุบัน</p>
-                                    <div className="flex items-center gap-3">
-                                        {["รอดำเนินการ", "กำลังดำเนินการ", "เสร็จสิ้น"].map((s) => (
-                                            <button key={s} onClick={() => handleUpdateStatus(selectedRequest?.id, s as any)}
-                                                className={cn("flex-1 py-3 rounded-xl text-xs font-bold transition-all border",
-                                                    selectedRequest?.status === s
-                                                        ? (s === "เสร็จสิ้น" ? "bg-green-600 border-green-600 text-white shadow-md shadow-green-100" :
-                                                            s === "กำลังดำเนินการ" ? "bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-100" :
-                                                                "bg-amber-500 border-amber-500 text-white shadow-md shadow-amber-100")
-                                                        : "bg-white border-slate-200 text-slate-500 hover:border-slate-300")}>
-                                                {s}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Generated document & signing steps */}
-                            {selectedRequest && (() => {
-                                const rtId = ALL_REQUEST_TYPES.find(r => r.label === selectedRequest.requestType)?.id ?? "";
-                                const isSignerType = SIGNER_TYPES.has(rtId);
-                                const isMine = selectedRequest.requestedById === currentUserId;
-                                const returned = requestSteps.find(x => x.status === "returned");
-                                return (
-                                    <div className="mb-8 rounded-2xl border border-blue-100 bg-blue-50/40 p-5 space-y-4">
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            <FileText className="w-5 h-5 text-blue-600" />
-                                            <p className="flex-1 font-bold text-slate-800">เอกสาร PDF</p>
-                                            <button type="button" onClick={() => openPdfInNewTab(() => fetchRequestPdf(selectedRequest.id))}
-                                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                                                <Eye className="w-4 h-4" />{selectedRequest.resultDocId || (selectedRequest.status === "เสร็จสิ้น" && selectedRequest.pdfPath) ? "เปิดเอกสารฉบับจริง" : "เปิดฉบับร่าง"}
-                                            </button>
-                                            {!isSignerType && requestSteps.length === 0 && isManager && !selectedRequest.resultDocId && (
-                                                <button type="button" disabled={issuing}
-                                                    onClick={async () => {
-                                                        setIssuing(true);
-                                                        try {
-                                                            const r = await issueRequestDocument(selectedRequest.id);
-                                                            toast.success(`ออกเลข ${r.docNo} และเก็บเข้าทะเบียนเอกสารแล้ว`, { duration: 6000 });
-                                                            setSelectedRequest(null);
-                                                            refreshRequests();
-                                                        } catch (e) { toast.error(apiErrorMessage(e, "ออกเอกสารไม่สำเร็จ")); }
-                                                        finally { setIssuing(false); }
-                                                    }}
-                                                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60">
-                                                    {issuing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}ออกเลขและสร้างเอกสารจริง
-                                                </button>
-                                            )}
-                                        </div>
-                                        {requestSteps.length > 0 && (
-                                            <ol className="space-y-2">
-                                                {requestSteps.map(st => (
-                                                    <li key={st.id} className="flex flex-wrap items-center gap-2 text-sm">
-                                                        <span className={cn("px-2 py-0.5 rounded-md text-xs font-bold",
-                                                            st.status === "approved" ? "bg-green-100 text-green-700" : st.status === "returned" ? "bg-rose-100 text-rose-700" : st.status === "pending" ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-500")}>
-                                                            {st.status === "approved" ? (st.role === "transfer" ? "โอนแล้ว" : "อนุมัติแล้ว") : st.status === "returned" ? "ส่งกลับแก้ไข" : st.status === "pending" ? "รอพิจารณา" : "ยังไม่ถึงคิว"}
-                                                        </span>
-                                                        <span className="font-semibold text-slate-700">{st.roleTitle ?? STEP_ROLE_LABEL[st.role] ?? "ขั้นอนุมัติ"}</span>
-                                                        <span className="text-slate-500">{st.actorName ?? st.assignee ?? ""}</span>
-                                                        {st.actedAt && <span className="text-xs text-slate-400">{new Date(st.actedAt).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>}
-                                                        {st.attachmentUrls?.map((u, i) => <a key={u} href={u} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-600 hover:underline">สลิป {i + 1}</a>)}
-                                                    </li>
-                                                ))}
-                                            </ol>
-                                        )}
-                                        {returned?.note && selectedRequest.status === "ส่งกลับแก้ไข" && (
-                                            <p className="text-sm text-rose-800 bg-rose-50 border border-rose-100 rounded-xl px-4 py-3">
-                                                <b>สิ่งที่ต้องแก้ไข:</b> {returned.note}{isMine && <> — กด &quot;แก้ไข&quot; แล้วส่งใหม่ได้เลย</>}
-                                                <span className="block mt-1 text-xs text-rose-600">{returned.restart ? "เมื่อส่งใหม่ จะเริ่มอนุมัติใหม่ตั้งแต่ขั้นแรก (ทุกขั้นลงนามใหม่)" : `เมื่อส่งใหม่ จะกลับไปที่ ${returned.actorName ?? "ผู้ส่งกลับ"} โดยตรง`}</span>
-                                            </p>
-                                        )}
-                                    </div>
-                                );
-                            })()}
-
-                            {/* Dynamic Fields Section */}
-                            <div>
-                                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">ข้อมูลรายละเอียดเอกสาร</p>
-                                {(() => {
-                                    const typeDef = ALL_REQUEST_TYPES.find(rt => rt.label === selectedRequest?.requestType);
-                                    const typeId = typeDef?.id || "";
-                                    const fieldsConfig = REQUEST_FIELDS[typeId] || [];
-                                    const monthsShortTh = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-
-                                    return (
-                                        <div className="space-y-6">
-                                            {fieldsConfig.map(fieldDef => {
-                                                    const k = fieldDef.key;
-                                                    const v = (selectedRequest?.fields as any)?.[k];
-                                                    if (v === undefined || v === null) return null;
-                                                    const isArray = Array.isArray(v);
-
-                                                    return (
-                                                        <div key={k} className="group/field">
-                                                            <div className="flex items-center justify-between mb-1.5">
-                                                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{fieldDef.label}</p>
-                                                                <button
-                                                                    onClick={() => {
-                                                                        const val = isArray ? JSON.stringify(v) : String(v);
-                                                                        navigator.clipboard.writeText(val);
-                                                                        toast.success(`คัดลอก ${fieldDef.label} แล้ว`);
-                                                                    }}
-                                                                    className="p-1.5 text-slate-300 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all opacity-0 group-hover/field:opacity-100"
-                                                                    title="คัดลอกข้อมูล"
-                                                                >
-                                                                    <Copy className="w-3.5 h-3.5" />
-                                                                </button>
-                                                            </div>
-
-                                                            {fieldDef.type === "dynamic-table" ? (
-                                                                <div className="overflow-x-auto rounded-xl border border-slate-100">
-                                                                    <table className="w-full text-xs">
-                                                                        <thead className="bg-slate-50/50">
-                                                                            <tr>
-                                                                                {fieldDef.columns?.map(col => (
-                                                                                    <th key={col.id} className="py-2 px-3 text-left font-bold text-slate-500">{col.label}</th>
-                                                                                ))}
-                                                                            </tr>
-                                                                        </thead>
-                                                                        <tbody className="divide-y divide-slate-50">
-                                                                            {isArray && (v as any[]).map((row, idx) => (
-                                                                                <tr key={idx}>
-                                                                                    {fieldDef.columns?.map(col => (
-                                                                                        <td key={col.id} className="py-2 px-3 text-slate-700">
-                                                                                            {col.type === "number" ? Number(row[col.id]).toLocaleString() : String(row[col.id] || "—")}
-                                                                                        </td>
-                                                                                    ))}
-                                                                                </tr>
-                                                                            ))}
-                                                                        </tbody>
-                                                                    </table>
-                                                                </div>
-                                                            ) : fieldDef.type === "sum" ? (
-                                                                <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100 flex justify-between items-center">
-                                                                    <span className="text-xs font-bold text-blue-700 uppercase tracking-widest">{fieldDef.label}</span>
-                                                                    <span className="text-lg font-black text-blue-800">{Number(v || 0).toLocaleString()} <span className="text-xs font-bold ml-1">บาท</span></span>
-                                                                </div>
-                                                            ) : fieldDef.type === "dynamic-budget" ? (
-                                                                    <div className="space-y-2">
-                                                                        {isArray && (v as any[]).map((item, idx) => (
-                                                                            <div key={idx} className="flex justify-between items-center text-sm p-2.5 bg-slate-50 rounded-xl border border-slate-100">
-                                                                                <span className="text-slate-600 font-medium">{item.title || item.item || item.name}</span>
-                                                                                <span className="font-bold text-blue-600">{Number(item.amount).toLocaleString()}{fieldDef.unitColumn ? ` ${String(item.unit ?? "").trim() || "คน"}` : ""}</span>
-                                                                            </div>
-                                                                        ))}
-                                                                        {isArray && (v as any[]).length > 0 && (
-                                                                            <div className="flex justify-between items-center text-sm p-3 bg-blue-50/50 rounded-xl border border-blue-100 font-black text-blue-700">
-                                                                                <span>รวมทั้งหมด</span>
-                                                                                <span>{((v as any[]).reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0)).toLocaleString()} {!fieldDef.unitColumn && <span className="text-[10px] ml-1">บาท</span>}</span>
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                            ) : fieldDef?.type === "dynamic-plan" ? (
-                                                                <div className="space-y-2">
-                                                                    {isArray && (v as any[]).map((item, idx) => (
-                                                                        <div key={idx} className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                                                                            <p className="text-sm font-bold text-slate-800 mb-1.5">{item.activity}</p>
-                                                                            <div className="flex flex-wrap gap-1">
-                                                                                {monthsShortTh.map((m, mi) => (
-                                                                                    <span key={mi} className={cn("text-[9px] px-1.5 py-0.5 rounded border font-bold",
-                                                                                        item.months.includes(mi + 1) ? "bg-blue-600 border-blue-600 text-white" : "bg-white text-slate-300 border-slate-100")}>
-                                                                                        {m}
-                                                                                    </span>
-                                                                                ))}
-                                                                            </div>
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                            ) : fieldDef.type === "image-upload" ? (
-                                                                <div className="grid grid-cols-2 gap-2">
-                                                                    {isArray ? (v as any[]).map((img, idx) => (
-                                                                        <a key={idx} href={getMediaUrl(String(img))} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-slate-100 hover:border-blue-300 transition-all aspect-video bg-slate-50">
-                                                                            <img src={getMediaUrl(String(img))} alt="Evidence" className="w-full h-full object-cover" />
-                                                                        </a>
-                                                                    )) : (
-                                                                        <a href={getMediaUrl(String(v))} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-slate-100 hover:border-blue-300 transition-all max-w-[250px] bg-slate-50">
-                                                                            <img src={getMediaUrl(String(v))} alt="Preview" className="w-full h-auto" />
-                                                                        </a>
-                                                                    )}
-                                                                </div>
-                                                            ) : fieldDef?.type === "evaluation-table" ? (
-                                                                <div className="overflow-x-auto rounded-xl border border-slate-50">
-                                                                    <table className="w-full text-[10px]">
-                                                                        <thead className="bg-slate-50/50">
-                                                                            <tr>
-                                                                                <th className="py-2 px-3 text-left">หัวข้อ</th>
-                                                                                <th className="py-2 px-1 text-center w-8">5</th>
-                                                                                <th className="py-2 px-1 text-center w-8">4</th>
-                                                                                <th className="py-2 px-1 text-center w-8">3</th>
-                                                                                <th className="py-2 px-1 text-center w-8">2</th>
-                                                                                <th className="py-2 px-1 text-center w-8">1</th>
-                                                                            </tr>
-                                                                        </thead>
-                                                                        <tbody className="divide-y divide-slate-50">
-                                                                            {fieldDef.items?.map(item => {
-                                                                                const score = (v as any)?.[item.id];
-                                                                                return (
-                                                                                    <tr key={item.id}>
-                                                                                        <td className="py-2 px-3 text-slate-600">{item.label}</td>
-                                                                                        {[5, 4, 3, 2, 1].map(s => (
-                                                                                            <td key={s} className="py-2 px-1 text-center font-bold text-blue-600">
-                                                                                                {score === s ? "/" : ""}
-                                                                                            </td>
-                                                                                        ))}
-                                                                                    </tr>
-                                                                                );
-                                                                            })}
-                                                                            <tr className="bg-blue-50 font-black text-blue-700">
-                                                                                <td className="py-2 px-3">ค่าเฉลี่ย (Average)</td>
-                                                                                <td colSpan={5} className="py-2 px-3 text-right">
-                                                                                    {(() => {
-                                                                                        const scores = Object.values(v as any).filter(s => typeof s === "number") as number[];
-                                                                                        if (scores.length === 0) return "0.00";
-                                                                                        return (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2);
-                                                                                    })()}
-                                                                                </td>
-                                                                            </tr>
-                                                                        </tbody>
-                                                                    </table>
-                                                                </div>
-                                                            ) : fieldDef?.type === "dynamic-appointee-list" ? (
-                                                                <div className="space-y-3">
-                                                                    {isArray && (v as any[]).map((item, idx) => (
-                                                                        <div key={idx} className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                                                                            <p className="text-sm font-bold text-slate-800">{item.name}</p>
-                                                                            <div className="flex gap-2 mt-1">
-                                                                                {item.oldPosition && (
-                                                                                    <span className="text-[10px] bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded">เดิม: {item.oldPosition}</span>
-                                                                                )}
-                                                                                <span className="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold">แต่งตั้ง: {item.newPosition}</span>
-                                                                            </div>
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                            ) : fieldDef?.type === "flexible-content" ? (
-                                                                <div className="space-y-4">
-                                                                    {isArray && (v as any[]).map((block, idx) => (
-                                                                        <div key={idx} className="bg-white border border-slate-100 rounded-xl p-3 shadow-sm">
-                                                                            {block.type === 'text' && (
-                                                                                <p className="text-sm text-slate-700 whitespace-pre-wrap">{block.value}</p>
-                                                                            )}
-                                                                            {block.type === 'list' && block.title && (
-                                                                                <p className="text-sm font-bold text-slate-800 mb-1.5">{block.title}</p>
-                                                                            )}
-                                                                            {block.type === 'list' && (
-                                                                                <ul className="space-y-1.5">
-                                                                                    {block.items?.map((li: string, liIdx: number) => (
-                                                                                        <li key={liIdx} className="flex gap-2 text-sm text-slate-600">
-                                                                                            <span className="text-slate-300 font-bold">•</span>
-                                                                                            <span>{li}</span>
-                                                                                        </li>
-                                                                                    ))}
-                                                                                </ul>
-                                                                            )}
-                                                                            {block.type === 'budget' && (
-                                                                                <div className="space-y-1.5">
-                                                                                    {block.items?.map((bi: any, biIdx: number) => (
-                                                                                        <div key={biIdx} className="flex justify-between text-xs p-2 bg-slate-50 rounded-lg">
-                                                                                            <span className="text-slate-500">{bi.item}</span>
-                                                                                            <span className="font-bold text-indigo-600">{Number(bi.amount).toLocaleString()}</span>
-                                                                                        </div>
-                                                                                    ))}
-                                                                                </div>
-                                                                            )}
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                            ) : (
-                                                                <div className="space-y-2">
-                                                                    {isArray ? (v as any[]).map((item, idx) => (
-                                                                        <div key={idx} className="flex items-start gap-2 text-sm text-slate-700 p-2 bg-slate-50/50 rounded-xl border border-dotted border-slate-200">
-                                                                            <div className="w-1.5 h-1.5 rounded-full bg-blue-400 mt-1.5 flex-shrink-0" />
-                                                                            <span className="break-all whitespace-pre-wrap">{String(item)}</span>
-                                                                        </div>
-                                                                    )) : (
-                                                                        <p className="text-sm font-semibold text-slate-800 break-words whitespace-pre-wrap">{String(v || "—")}</p>
-                                                                    )}
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    );
-                                                })}
-                                        </div>
-                                    );
-                                })()}
-                            </div>
-
-                            {/* Result Document Section */}
-                            {(isManager || selectedRequest?.resultDocId) && (
-                                <div className="mt-8 pt-6 border-t border-slate-100">
-                                    <div className="flex items-center justify-between mb-4">
-                                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">เอกสารผลลัพธ์ / ผลการดำเนินการ</p>
-                                        {isManager && isUploadingResult && <Loader className="w-4 h-4 animate-spin text-blue-500" />}
-                                    </div>
-                                    
-                                    {isManager ? (
+                                {isManager && isUploadingResult && <p className="mb-3 flex items-center gap-2 text-xs text-blue-600"><Loader className="w-4 h-4 animate-spin" />กำลังอัปโหลด...</p>}
+                                {isManager ? (
                                         <div className="space-y-4">
                                             {selectedRequest?.resultDocId ? (
                                                 <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex items-center justify-between group hover:shadow-md transition-all">
@@ -2211,44 +1911,49 @@ function DocumentsPageContent() {
                                             </div>
                                         )
                                     )}
-                                </div>
+                            </div>
+                        ) : undefined}
+                        actions={canEdit || canFinish || canIssue ? <>
+                            {canEdit && (
+                                <button type="button" onClick={() => { handleEditRequest(selectedRequest); setSelectedRequest(null); }}
+                                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50">
+                                    <Edit className="w-4 h-4" />แก้ไขคำขอ
+                                </button>
                             )}
-                        </div>
-
-                        {/* Modal Footer */}
-                        <div className="p-6 bg-slate-50 border-t border-slate-100 flex gap-3">
-                            <button onClick={() => setSelectedRequest(null)}
-                                className="flex-1 py-3 text-sm font-bold text-slate-600 hover:text-slate-800 transition-colors">
-                                ปิดหน้าต่าง
+                            {canFinish && (
+                                <button type="button" disabled={!selectedRequest.resultDocId}
+                                    onClick={() => { handleUpdateStatus(selectedRequest.id, "เสร็จสิ้น"); setSelectedRequest(null); }}
+                                    title={!selectedRequest.resultDocId ? "กรุณาแนบไฟล์ผลลัพธ์ก่อนกดเสร็จสิ้น" : ""}
+                                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-green-600 text-white text-sm font-bold hover:bg-green-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed">
+                                    <CheckCircle2 className="w-4 h-4" />ยืนยันเสร็จสิ้น
+                                </button>
+                            )}
+                            {canIssue && (
+                                <button type="button" disabled={issuing}
+                                    onClick={async () => {
+                                        setIssuing(true);
+                                        try {
+                                            const r = await issueRequestDocument(selectedRequest.id);
+                                            toast.success(`ออกเลข ${r.docNo} และเก็บเข้าทะเบียนเอกสารแล้ว`, { duration: 6000 });
+                                            setSelectedRequest(null);
+                                            refreshRequests();
+                                        } catch (e) { toast.error(apiErrorMessage(e, "ออกเอกสารไม่สำเร็จ")); }
+                                        finally { setIssuing(false); }
+                                    }}
+                                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 text-sm font-bold hover:bg-blue-100 disabled:opacity-60">
+                                    {issuing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}<span className="sm:hidden">ออกเลขเอกสาร</span><span className="hidden sm:inline">ออกเลขและสร้างเอกสารจริง</span>
+                                </button>
+                            )}
+                        </> : undefined}
+                        primaryAction={
+                            <button type="button" onClick={() => openPdfInNewTab(() => fetchRequestPdf(selectedRequest.id))}
+                                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 shadow-sm shadow-blue-200">
+                                <Eye className="w-4 h-4" />{isFinal ? "เปิด PDF ฉบับจริง" : "เปิดฉบับร่าง PDF"}
                             </button>
-                            {((isManager && MANUAL.has(selectedRequest?.status ?? "")) || EDITABLE.has(selectedRequest?.status ?? "")) && (
-                                isManager && MANUAL.has(selectedRequest?.status ?? "") && !requestSteps.length ? (
-                                    <button 
-                                        disabled={!selectedRequest?.resultDocId}
-                                        onClick={() => { handleUpdateStatus(selectedRequest?.id || "", "เสร็จสิ้น"); setSelectedRequest(null); }}
-                                        className={cn(
-                                            "flex-[2] py-3 rounded-2xl text-sm font-bold transition-all flex items-center justify-center gap-2",
-                                            selectedRequest?.resultDocId 
-                                                ? "bg-green-600 text-white hover:bg-green-700 shadow-lg shadow-green-100" 
-                                                : "bg-slate-200 text-slate-400 cursor-not-allowed"
-                                        )}
-                                        title={!selectedRequest?.resultDocId ? "กรุณาแนบไฟล์ผลลัพธ์ก่อนกดเสร็จสิ้น" : ""}
-                                    >
-                                        <CheckCircle2 className="w-5 h-5" /> ยืนยันว่าดำเนินการเสร็จสิ้น
-                                    </button>
-                                ) : (
-                                    <button 
-                                        onClick={() => { handleEditRequest(selectedRequest); setSelectedRequest(null); }}
-                                        className="flex-[2] bg-blue-600 text-white py-3 rounded-2xl text-sm font-bold hover:bg-blue-700 shadow-lg shadow-blue-100 transition-all flex items-center justify-center gap-2"
-                                    >
-                                        <Edit className="w-5 h-5" /> แก้ไขคำขอเอกสาร
-                                    </button>
-                                )
-                            )}
-                        </div>
-                    </div>
-                </div>
-            )}
+                        }
+                    />
+                );
+            })()}
         </>
     );
 }
