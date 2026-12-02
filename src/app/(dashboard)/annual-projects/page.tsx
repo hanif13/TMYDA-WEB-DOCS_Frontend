@@ -13,9 +13,10 @@ import {
 import { cn } from "@/lib/utils";
 import { annualPlanStatusLabels, annualPlanStatusStyles } from "@/lib/constants";
 import { AnnualProject, AnnualPlan, Department } from "@/lib/types";
-import { fetchAnnualPlans, createProject, fetchDepartments, updateProject, deleteProject, createProjectBulk, createDepartment } from "@/lib/api";
+import { fetchAnnualPlans, createProject, fetchDepartments, updateProject, deleteProject, createProjectBulk, createDepartment, apiErrorMessage } from "@/lib/api";
 import Papa from "papaparse";
 import { useYear } from "@/context/YearContext";
+import UserPicker from "@/components/UserPicker";
 import { getDeptStyle } from "@/lib/dept-styles";
 
 const quarterLabels = ["Q1 (ม.ค. – มี.ค.)", "Q2 (เม.ย. – มิ.ย.)", "Q3 (ก.ค. – ก.ย.)", "Q4 (ต.ค. – ธ.ค.)"];
@@ -189,7 +190,7 @@ export default function AnnualProjectsPage() {
                             departmentId: foundDeptId,
                             subDepartment: cleanRow['สังกัด'] || cleanRow['กลุ่มงาน'] || cleanRow.subDepartment || "",
                             projectType: cleanRow['ประเภทโครงการ'] || cleanRow.projectType || PROJECT_TYPE_OPTIONS[0],
-                            lead: cleanRow['ผู้รับผิดชอบ'] || cleanRow.lead || "-",
+                            lead: String(cleanRow['ผู้รับผิดชอบ'] || cleanRow.lead || "").trim(), // must be a system user's name (checked by the server)
                             budget: budgetNum,
                             quarter: quarter,
                             months: months,
@@ -209,7 +210,7 @@ export default function AnnualProjectsPage() {
                     refreshData();
                 } catch (err) {
                     console.error("CSV Upload Error:", err);
-                    toast.error("เกิดข้อผิดพลาดในการนำเข้าโครงการ", { id: "csv-upload" });
+                    toast.error(apiErrorMessage(err, "เกิดข้อผิดพลาดในการนำเข้าโครงการ"), { id: "csv-upload", duration: 8000 });
                 }
             },
             error: () => toast.error("ไม่สามารถอ่านไฟล์ CSV ได้", { id: "csv-upload" })
@@ -444,7 +445,7 @@ export default function AnnualProjectsPage() {
             refreshData();
         } catch (error) {
             console.error("Save project error:", error);
-            toast.error("ไม่สามารถบันทึกข้อมูลได้");
+            toast.error(apiErrorMessage(error, "ไม่สามารถบันทึกข้อมูลได้"));
         } finally {
             setIsSubmitting(false);
         }
@@ -1373,12 +1374,13 @@ export default function AnnualProjectsPage() {
                                     </div>
                                     <div>
                                         <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-2">ผู้รับผิดชอบ</label>
-                                        <input
+                                        <UserPicker
                                             required
+                                            year={selectedYear || undefined}
                                             value={addFormData.lead}
-                                            onChange={e => setAddFormData({ ...addFormData, lead: e.target.value })}
-                                            className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3 text-sm font-bold outline-none"
-                                            placeholder="ระบุชื่อหัวหน้าโครงการ..."
+                                            onChange={lead => setAddFormData({ ...addFormData, lead })}
+                                            inputClassName="py-3"
+                                            placeholder="พิมพ์ค้นหาชื่อหัวหน้าโครงการ..."
                                         />
                                     </div>
                                 </div>

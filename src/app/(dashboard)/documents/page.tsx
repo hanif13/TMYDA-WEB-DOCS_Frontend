@@ -14,11 +14,12 @@ import { cn } from "@/lib/utils";
 import { DocRequest, StoredDocument } from "@/lib/types";
 import { fetchDocumentRequests, createDocumentRequest, updateDocumentRequest, deleteDocumentRequest, fetchDepartments, uploadImages, getMediaUrl, fetchDocuments, createDocument, fetchSigners, submitRequest, previewRequestPdf, fetchRequestPdf, fetchRequestSteps, issueRequestDocument, apiErrorMessage, fetchFlowSettings, type Signer, type RequestStep, type FlowSettings } from "@/lib/api";
 import { useYear } from "@/context/YearContext";
+import UserPicker from "@/components/UserPicker";
 
 type FieldDef = {
     key: string;
     label: string;
-    type?: "text" | "number" | "date" | "select-org" | "select-sub" | "dynamic-list" | "dynamic-plan" | "dynamic-budget" | "evaluation-table" | "image-upload" | "flexible-content" | "dynamic-appointee-list" | "dynamic-table" | "sum";
+    type?: "text" | "number" | "date" | "user-select" | "select-org" | "select-sub" | "dynamic-list" | "dynamic-plan" | "dynamic-budget" | "evaluation-table" | "image-upload" | "flexible-content" | "dynamic-appointee-list" | "dynamic-table" | "sum";
     placeholder?: string;
     isTextarea?: boolean;
     subLabel?: string;
@@ -41,7 +42,7 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
         { key: "projectName", label: "ชื่อโครงการ", placeholder: "เช่น ค่ายร็อบบานีย์ หรือ ค่าย Stand up" },
         { key: "departmentOrg", label: "หน่วยงาน", type: "select-org", placeholder: "" },
         { key: "departmentSub", label: "สังกัด", type: "select-sub", placeholder: "" },
-        { key: "leaderName", label: "ผู้รับผิดชอบโครงการ", placeholder: "ชื่อ-นามสกุล และตำแหน่ง" },
+        { key: "leaderName", label: "ผู้รับผิดชอบโครงการ", type: "user-select", placeholder: "พิมพ์ค้นหาชื่อผู้ใช้งานในระบบ..." },
         { key: "advisorNames", label: "ที่ปรึกษาโครงการ", type: "dynamic-list", placeholder: "ระบุรายชื่อที่ปรึกษา", subLabel: "กดเพิ่มเพื่อเพิ่มที่ปรึกษาหลายคน" },
         { key: "period", label: "ระยะเวลาดำเนินโครงการ", placeholder: "เช่น 12 มีนาคม - 15 เมษายน 2569" },
         { key: "reason", label: "หลักการและเหตุผล", placeholder: "บรรยายที่มาของปัญหา...", isTextarea: true },
@@ -58,7 +59,7 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
         { key: "projectName", label: "ชื่อโครงการ", placeholder: "เช่น หะละเกาะฮฺประจำเดือน" },
         { key: "departmentOrg", label: "หน่วยงาน", type: "select-org", placeholder: "" },
         { key: "departmentSub", label: "สังกัด", type: "select-sub", placeholder: "" },
-        { key: "leaderName", label: "ผู้รับผิดชอบโครงการ", placeholder: "ชื่อ-นามสกุล และตำแหน่ง" },
+        { key: "leaderName", label: "ผู้รับผิดชอบโครงการ", type: "user-select", placeholder: "พิมพ์ค้นหาชื่อผู้ใช้งานในระบบ..." },
         { key: "period", label: "วันที่ดำเนินการ", placeholder: "เช่น 12 ธันวาคม 2569" },
         { key: "location", label: "สถานที่", placeholder: "เช่น มัสยิด..." },
         { key: "participants", label: "ผู้เข้าร่วม", placeholder: "เช่น สมาชิกกลุ่ม 20 คน" },
@@ -69,7 +70,7 @@ const REQUEST_FIELDS: Record<string, FieldDef[]> = {
     ],
     final_report: [
         { key: "projectName", label: "ชื่อโครงการ", placeholder: "เช่น ค่ายร็อบบานีย์ หรือ ค่าย Stand up" },
-        { key: "leaderName", label: "ผู้รับผิดชอบโครงการ", placeholder: "ชื่อ-นามสกุล และตำแหน่ง" },
+        { key: "leaderName", label: "ผู้รับผิดชอบโครงการ", type: "user-select", placeholder: "พิมพ์ค้นหาชื่อผู้ใช้งานในระบบ..." },
         { key: "departmentOrg", label: "หน่วยงาน", type: "select-org" },
         { key: "departmentSub", label: "สังกัด", type: "select-sub" },
         { key: "projectDate", label: "วัน เดือน ปี ที่จัดโครงการ", placeholder: "เช่น 15 - 17 มีนาคม 2568" },
@@ -1599,7 +1600,17 @@ function DocumentsPageContent() {
                                                     return (
                                                         <div key={f.key}>
                                                             <label className="text-sm font-semibold text-slate-700 mb-1.5 block">{f.label}{f.optional ? "" : " *"}</label>
-                                                            {f.type === "date" ? (
+                                                            {f.type === "user-select" ? (
+                                                                <UserPicker
+                                                                    required={!f.optional}
+                                                                    disabled={f.readonly}
+                                                                    year={selectedYear || undefined}
+                                                                    value={typeof value === "string" ? value : ""}
+                                                                    onChange={name => setField(f.key, name)}
+                                                                    placeholder={f.placeholder}
+                                                                    inputClassName="border-slate-200 rounded-xl px-4 py-3 font-normal focus:bg-white"
+                                                                />
+                                                            ) : f.type === "date" ? (
                                                                 <input type="date" required={!f.optional} value={value ?? ""}
                                                                     disabled={f.readonly}
                                                                     onChange={e => setField(f.key, e.target.value)}

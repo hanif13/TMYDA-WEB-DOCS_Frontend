@@ -13,8 +13,9 @@ import {
 import { cn } from "@/lib/utils";
 import { DOC_TYPES } from "@/lib/constants";
 import { Project, ProjectDocument, AnnualPlan, ProjectStep, Department } from "@/lib/types";
-import { fetchAnnualPlans, updateProject, fetchDocuments, linkDocumentToProject, createProject, fetchDepartments, API_BASE_URL, getMediaUrl } from "@/lib/api";
+import { fetchAnnualPlans, updateProject, fetchDocuments, linkDocumentToProject, createProject, fetchDepartments, API_BASE_URL, getMediaUrl, apiErrorMessage } from "@/lib/api";
 import { useYear } from "@/context/YearContext";
+import UserPicker from "@/components/UserPicker";
 
 const PROJECT_TYPE_OPTIONS = [
     "ประชุม/สัมมนา",
@@ -229,7 +230,7 @@ export default function ProjectsPage() {
             });
             refreshData();
         } catch (error) {
-            toast.error("ไม่สามารถสร้างโครงการได้");
+            toast.error(apiErrorMessage(error, "ไม่สามารถสร้างโครงการได้"));
         } finally {
             setIsSubmittingPj(false);
         }
@@ -506,12 +507,12 @@ export default function ProjectsPage() {
                                     </div>
                                     <div>
                                         <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">ผู้รับผิดชอบ *</label>
-                                        <input
+                                        <UserPicker
                                             required
-                                            placeholder="ระบุชื่อผู้รับผิดชอบ..."
-                                            className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3.5 text-sm font-bold outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-500 transition-all"
+                                            year={selectedYear || undefined}
+                                            placeholder="พิมพ์ค้นหาชื่อผู้รับผิดชอบ..."
                                             value={unplannedForm.lead}
-                                            onChange={e => setUnplannedForm({ ...unplannedForm, lead: e.target.value })}
+                                            onChange={lead => setUnplannedForm({ ...unplannedForm, lead })}
                                         />
                                     </div>
                                 </div>
@@ -780,7 +781,7 @@ function ProjectDetailModal({ id, onClose, onUpdate, allDocs, departments }: { i
             onUpdate();
             fetchProject();
         } catch (error) {
-            toast.error("ไม่สามารถบันทึกข้อมูลได้");
+            toast.error(apiErrorMessage(error, "ไม่สามารถบันทึกข้อมูลได้"));
         } finally {
             setIsUpdating(false);
         }
@@ -906,10 +907,11 @@ function ProjectDetailModal({ id, onClose, onUpdate, allDocs, departments }: { i
                                             <div className="flex-1">
                                                 <p className="text-[10px] font-bold text-slate-400 uppercase">หัวหน้าโครงการ</p>
                                                 {isEditing ? (
-                                                    <input
-                                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold outline-none mt-1 focus:border-blue-400"
+                                                    <UserPicker
+                                                        className="mt-1"
+                                                        inputClassName="bg-white border-slate-200 rounded-xl px-3 py-2"
                                                         value={editForm.lead}
-                                                        onChange={e => setEditForm({ ...editForm, lead: e.target.value })}
+                                                        onChange={lead => setEditForm({ ...editForm, lead })}
                                                     />
                                                 ) : (
                                                     <p className="text-sm font-bold text-slate-700">{project.lead}</p>

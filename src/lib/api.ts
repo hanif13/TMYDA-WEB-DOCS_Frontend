@@ -1023,3 +1023,7 @@ export const updateSubDepartment = (subId: string, data: { name?: string; isActi
 export const deleteSubDepartment = (subId: string) => apiFetch<any>(`/departments/sub-departments/${subId}`, { method: "DELETE" });
 export const reorderSubDepartments = (orders: { id: string; order: number }[]) => apiFetch<any>("/departments/sub-departments/reorder", { method: "PUT", body: JSON.stringify({ orders }) });
 export const copyStructure = (fromYear: number, departmentIds?: string[]) => apiFetch<{ created: number; skipped: number }>("/departments/copy-structure", { method: "POST", body: JSON.stringify({ fromYear, departmentIds }) });
+
+// ─── System users for responsible-person pickers (any signed-in user) ───
+export type DirectoryUser = { id: string; name: string; position: string | null; department: string | null; inYear: boolean };
+export const fetchUserDirectory = (year?: number) => apiFetch<DirectoryUser[]>(`/users/directory${year ? `?year=${year}` : ""}`);
