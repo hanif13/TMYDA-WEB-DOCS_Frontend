@@ -1036,3 +1036,18 @@ export const cancelRevision = (id: string) => apiFetch<{ ok: boolean }>(`/docume
 /** SUPER_ADMIN: render an issued document again with the current layout (same number, date, signatures). */
 export const regenerateRequestPdf = (id: string) =>
     apiFetch<{ ok: boolean; docNo: string; filePath: string }>(`/document-requests/${id}/regenerate`, { method: "POST" });
+
+// ─── Notifications (Web Push + email fallback) ───
+export type NotifyChannel = { push: boolean; email: "fallback" | "always" | "never" };
+export type NotifySettings = {
+    publicKey: string;
+    email: string | null;
+    events: { key: string; label: string; group: string }[];
+    prefs: Record<string, NotifyChannel>;
+    devices: { id: string; endpoint: string; userAgent: string | null; createdAt: string }[];
+};
+export const fetchNotifySettings = () => apiFetch<NotifySettings>("/notifications");
+export const subscribePush = (subscription: PushSubscriptionJSON) => apiFetch<{ ok: true }>("/notifications/subscribe", { method: "POST", body: JSON.stringify({ subscription }) });
+export const unsubscribePush = (by: { endpoint?: string; id?: string }) => apiFetch<{ ok: true }>("/notifications/unsubscribe", { method: "POST", body: JSON.stringify(by) });
+export const saveNotifyPrefs = (prefs: Record<string, NotifyChannel>) => apiFetch<{ ok: true; prefs: Record<string, NotifyChannel> }>("/notifications/prefs", { method: "PUT", body: JSON.stringify({ prefs }) });
+export const sendTestPush = () => apiFetch<{ ok: true; devices: number }>("/notifications/test", { method: "POST" });

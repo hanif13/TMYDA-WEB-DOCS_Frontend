@@ -7,6 +7,7 @@ import { changePassword, updateMyProfile, fetchDepartments, getMyProfile } from 
 import { toast } from "react-hot-toast";
 import { cn } from "@/lib/utils";
 import { SignatureCard } from "@/components/profile/SignatureCard";
+import { NotificationsCard } from "@/components/profile/NotificationsCard";
 
 const ROLE_CONFIG: Record<string, { label: string; color: string; bgColor: string; borderColor: string; icon: string }> = {
     SUPER_ADMIN: { label: 'ผู้ดูแลระบบ', color: 'text-amber-600', bgColor: 'bg-amber-50', borderColor: 'border-amber-200', icon: '🛡️' },
@@ -329,6 +330,8 @@ export default function ProfilePage() {
             </div>
 
             <SignatureCard />
+
+            <NotificationsCard />
 
             {/* Password Change */}
             <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden">

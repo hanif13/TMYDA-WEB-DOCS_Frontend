@@ -21,9 +21,6 @@ export default function SettingsPage() {
     const [docApprover, setDocApprover] = useState("นายอานัส จิตหลัง");
     const [docReviewer, setDocReviewer] = useState("นายอนีฟ ต่วนมีเด่น");
     const [secretary, setSecretary] = useState("นายซอลีอีน ฮะอุรา");
-    const [notifyNewRequest, setNotifyNewRequest] = useState(true);
-    const [notifyBudget, setNotifyBudget] = useState(true);
-    const [notifyProject, setNotifyProject] = useState(false);
     const [dbDepartments, setDbDepartments] = useState<any[]>([]);
     const [loadingDepts, setLoadingDepts] = useState(true);
 
@@ -211,21 +208,13 @@ export default function SettingsPage() {
                 <h2 className="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
                     <Bell className="w-4 h-4 text-amber-500" /> การแจ้งเตือน
                 </h2>
-                <div className="space-y-3">
-                    {[
-                        { label: "แจ้งเตือนเมื่อมีคำขอเอกสารใหม่", value: notifyNewRequest, set: setNotifyNewRequest },
-                        { label: "แจ้งเตือนเมื่อมีการเบิกงบประมาณ", value: notifyBudget, set: setNotifyBudget },
-                        { label: "แจ้งเตือนการอัปเดตสถานะโครงการ", value: notifyProject, set: setNotifyProject },
-                    ].map(n => (
-                        <label key={n.label} className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors">
-                            <span className="text-sm text-slate-700">{n.label}</span>
-                            <button type="button" onClick={() => !isViewer && n.set(!n.value)} disabled={isViewer}
-                                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${n.value ? "bg-blue-600" : "bg-slate-200"} ${isViewer ? "opacity-60 cursor-not-allowed" : ""}`}>
-                                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${n.value ? "translate-x-[18px]" : "translate-x-[2px]"}`} />
-                            </button>
-                        </label>
-                    ))}
-                </div>
+                <p className="text-xs text-slate-500 leading-relaxed mb-3">
+                    แต่ละคนเปิดการแจ้งเตือนบนเครื่องของตัวเอง และเลือกเรื่องที่ต้องการรับ (เอกสารรออนุมัติ/ลงนาม, ถูกส่งกลับแก้ไข, ออกเลขแล้ว, งานสื่อ) ได้ที่หน้าโปรไฟล์ —
+                    ถ้าไม่มีเครื่องรับ ระบบจะส่งทางอีเมลแทน
+                </p>
+                <a href="/profile" className="inline-flex items-center gap-1.5 text-xs text-blue-600 font-medium hover:text-blue-700 transition-colors">
+                    ไปตั้งค่าการแจ้งเตือนของฉัน →
+                </a>
             </div>
 
             {/* Users shortcut */}
