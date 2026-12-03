@@ -237,11 +237,13 @@ export function PostForm({ post, departments, onClose, onSaved, initialAt }: { p
 export function PostDetail({ post, me, reviewer, onClose, onEdit, onChanged }: {
     post: MediaPost; me: string; reviewer: boolean; onClose: () => void; onEdit: () => void; onChanged: () => void;
 }) {
-    const [mode, setMode] = useState<"view" | "return" | "publish">("view");
+    const [mode, setMode] = useState<"view" | "return" | "publish" | "delete">("view");
     const [note, setNote] = useState("");
     const [publishAt, setPublishAt] = useState(toLocalInput(new Date(post.publishAt)));
     const [busy, setBusy] = useState(false);
     const owner = post.requestedById === me;
+    // reviewers may remove any post (e.g. it was taken down from the page); writers only before review
+    const canDelete = reviewer || (owner && ["draft", "returned", "pending"].includes(post.status));
 
     const run = async (fn: () => Promise<unknown>, ok: string) => {
         setBusy(true);
@@ -293,7 +295,17 @@ export function PostDetail({ post, me, reviewer, onClose, onEdit, onChanged }: {
                             <input type="datetime-local" value={publishAt} onChange={e => setPublishAt(e.target.value)} className="mt-1 w-full sm:w-64 rounded-xl border border-slate-200 px-3 py-2" />
                         </label>
                     )}
-                    {mode !== "view" && (
+                    {mode === "delete" && (
+                        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800">
+                            <p className="font-bold">ลบงานนี้ออกจากระบบ?</p>
+                            <p className="mt-1 text-xs leading-relaxed">
+                                {["approved", "published"].includes(post.status)
+                                    ? "งานนี้จะหายจากปฏิทินโพสต์และรายการตรวจงาน — ระบบไม่ได้ลบโพสต์บนเพจจริงให้ ถ้ายังไม่ได้ลบบนเพจ ให้ลบที่เพจเองด้วย"
+                                    : "งานนี้และไฟล์แนบจะถูกลบ และกู้คืนไม่ได้"}
+                            </p>
+                        </div>
+                    )}
+                    {(mode === "return" || mode === "publish") && (
                         <label className="block">
                             <span className="text-xs font-semibold text-slate-600">{mode === "return" ? "สิ่งที่ต้องแก้ไข *" : "ลิงก์โพสต์ที่ลงแล้ว (ถ้ามี)"}</span>
                             {mode === "return"
@@ -305,12 +317,14 @@ export function PostDetail({ post, me, reviewer, onClose, onEdit, onChanged }: {
                 <div className="flex flex-wrap justify-end gap-2 px-5 py-4 border-t border-slate-100">
                     {mode !== "view" ? (<>
                         <button onClick={() => { setMode("view"); setNote(""); }} disabled={busy} className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700">ยกเลิก</button>
-                        {mode === "return"
+                        {mode === "delete"
+                            ? <button onClick={() => run(() => deleteMediaPost(post.id), "ลบออกจากปฏิทินแล้ว")} disabled={busy} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold disabled:opacity-50">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}ยืนยันลบ</button>
+                            : mode === "return"
                             ? <button onClick={() => run(() => returnMediaPost(post.id, note), "ส่งกลับแก้ไขแล้ว")} disabled={busy || !note.trim()} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold disabled:opacity-50"><RotateCcw className="w-4 h-4" />ยืนยันส่งกลับแก้ไข</button>
                             : <button onClick={() => run(() => markMediaPublished(post.id, note.trim() || undefined), "บันทึกว่าลงแล้ว")} disabled={busy} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50"><CheckCircle2 className="w-4 h-4" />ยืนยันลงแล้ว</button>}
                     </>) : (<>
-                        {(owner || reviewer) && ["draft", "returned", "pending"].includes(post.status) && (
-                            <button onClick={() => { if (confirmDelete()) run(() => deleteMediaPost(post.id), "ลบแล้ว"); }} disabled={busy} className="mr-auto flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-rose-600 hover:bg-rose-50"><Trash2 className="w-4 h-4" />ลบ</button>
+                        {canDelete && (
+                            <button onClick={() => setMode("delete")} disabled={busy} className="mr-auto flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-rose-600 hover:bg-rose-50"><Trash2 className="w-4 h-4" />ลบ</button>
                         )}
                         {owner && ["draft", "returned", "pending"].includes(post.status) && (
                             <button onClick={onEdit} disabled={busy} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700"><Pencil className="w-4 h-4" />แก้ไข</button>
@@ -333,5 +347,4 @@ export function PostDetail({ post, me, reviewer, onClose, onEdit, onChanged }: {
     );
 }
 // Simple native confirm; deleting is rare and reversible only by re-entering the post.
-const confirmDelete = () => typeof window !== "undefined" && window.confirm("ลบงานสื่อนี้?");
 
