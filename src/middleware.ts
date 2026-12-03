@@ -26,7 +26,8 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - login (login page)
+     * - manifest.webmanifest, icons/ (home-screen app; the phone fetches them without a session)
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|login|register|\\.well-known|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|manifest.webmanifest|icons/|login|register|\\.well-known|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
   ],
 };

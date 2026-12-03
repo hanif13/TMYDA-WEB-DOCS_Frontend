@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { Providers } from "@/components/Providers";
@@ -18,6 +18,16 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: "Fityatulhaq Management", template: "%s | Fityatulhaq Management" },
   description: "ระบบบริหารจัดการเอกสาร โครงการ และสมาชิกของฟิตยะตุลฮัก",
+  applicationName: "Fityatulhaq",
+  // iPhone/iPad: "Add to Home Screen" opens full screen without Safari's bars
+  appleWebApp: { capable: true, title: "Fityatulhaq", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f9fafb",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
