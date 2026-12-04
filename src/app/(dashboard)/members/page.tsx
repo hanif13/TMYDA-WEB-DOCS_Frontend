@@ -54,6 +54,7 @@ export default function MembersPage() {
     // Detail Modal
     const [selectedMember, setSelectedMember] = useState<any>(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
+    const [mdTab, setMdTab] = useState<'personal' | 'contact' | 'edu' | 'org' | 'fee'>('personal');
 
     // Status Update Modal
     const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
@@ -104,6 +105,7 @@ export default function MembersPage() {
     }, [isDetailOpen, isStatusModalOpen]);
 
     const handleViewDetail = (member: any) => {
+        setMdTab('personal');
         setSelectedMember(member);
         setIsDetailOpen(true);
     };
@@ -511,6 +513,12 @@ export default function MembersPage() {
 
                         {/* Content */}
                         <div className="p-6 space-y-6">
+                            <div className="sm:hidden -mx-1 flex gap-2 overflow-x-auto px-1" style={{ scrollbarWidth: 'none' }}>
+                                {([['personal', 'ข้อมูลส่วนตัว'], ['contact', 'ติดต่อ'], ['edu', 'การศึกษา/อาชีพ'], ['org', 'กิจกรรม/ทักษะ'], ['fee', 'ค่าบำรุง']] as const).map(([k, label]) => (
+                                    <button type="button" key={k} onClick={() => setMdTab(k)} className={cn('h-9 shrink-0 rounded-full border px-4 text-[13px] font-semibold', mdTab === k ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600')}>{label}</button>
+                                ))}
+                            </div>
+                            <div className={cn('space-y-6', mdTab !== 'personal' && 'hidden sm:block')}>
                             {/* 1. Personal Info */}
                             <div>
                                 <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
@@ -531,6 +539,8 @@ export default function MembersPage() {
 
                             <div className="h-px bg-slate-100" />
 
+                            </div>
+                            <div className={cn('space-y-6', mdTab !== 'contact' && 'hidden sm:block')}>
                             {/* 2. Contact */}
                             <div>
                                 <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
@@ -549,6 +559,8 @@ export default function MembersPage() {
 
                             <div className="h-px bg-slate-100" />
 
+                            </div>
+                            <div className={cn('space-y-6', mdTab !== 'edu' && 'hidden sm:block')}>
                             {/* 3. Education */}
                             <div>
                                 <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
@@ -588,6 +600,8 @@ export default function MembersPage() {
 
                             <div className="h-px bg-slate-100" />
 
+                            </div>
+                            <div className={cn('space-y-6', mdTab !== 'org' && 'hidden sm:block')}>
                             {/* 5. Organization */}
                             <div>
                                 <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
@@ -637,6 +651,8 @@ export default function MembersPage() {
                             </div>
 
                             <div className="h-px bg-slate-100" />
+                            </div>
+                            <div className={cn('space-y-6', mdTab !== 'fee' && 'hidden sm:block')}>
                             <MemberFeePanel memberId={selectedMember.id} canManage={canManage} onChanged={loadData} />
 
                             {/* Admin Note */}
@@ -649,6 +665,7 @@ export default function MembersPage() {
                                     </div>
                                 </>
                             )}
+                            </div>
                         </div>
 
                         {/* Actions */}
