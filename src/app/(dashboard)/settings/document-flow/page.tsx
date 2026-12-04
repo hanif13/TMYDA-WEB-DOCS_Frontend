@@ -25,9 +25,37 @@ function PositionPicker({ units, value, onChange, emptyText }: { units: Unit[]; 
         onChange(has(value, unit, position) ? value.filter(p => !(p.unit === unit && p.position === position)) : [...value, { unit, position }]);
     // picked in a year whose structure has since changed: still shown so it can be removed
     const missing = value.filter(p => !units.some(u => u.name === p.unit && u.positions.includes(p.position)));
+    const [openUnit, setOpenUnit] = useState<string | null>(null);
     return (
         <div className="space-y-2">
             {!value.length && <p className="text-xs font-semibold text-emerald-700">{emptyText}</p>}
+            {/* Phones: one row per unit, tap to choose its positions */}
+            <div className="md:hidden overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
+                {units.map(u => {
+                    const picked = u.positions.filter(p => has(value, u.name, p));
+                    const isOpen = openUnit === u.name;
+                    return (
+                        <div key={u.name}>
+                            <button type="button" onClick={() => setOpenUnit(isOpen ? null : u.name)} aria-expanded={isOpen} className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left">
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-semibold text-slate-800">{u.name}</span>
+                                    <span className={cn("block text-xs", picked.length ? "text-blue-700" : "text-slate-500")}>{picked.length ? picked.join(", ") : "ยังไม่เลือก"}</span>
+                                </span>
+                                <span className={cn("text-slate-400 transition-transform", isOpen && "rotate-180")}>⌄</span>
+                            </button>
+                            {isOpen && (
+                                <div className="flex flex-wrap gap-2 px-4 pb-3">
+                                    {u.positions.length ? u.positions.map(p => (
+                                        <button key={p} type="button" onClick={() => toggle(u.name, p)} aria-pressed={has(value, u.name, p)}
+                                            className={cn("h-9 rounded-full border px-3.5 text-[13px] font-semibold", has(value, u.name, p) ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600")}>{p}</button>
+                                    )) : <span className="text-xs text-slate-400">ยังไม่มีตำแหน่งในหน่วยนี้</span>}
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+            <div className="hidden md:block space-y-2">
             {units.map(u => (
                 <div key={u.name} className="flex flex-col gap-1 sm:flex-row sm:items-start">
                     <span className="w-48 shrink-0 pt-1 text-xs font-bold text-slate-600">{u.name}</span>
@@ -42,6 +70,7 @@ function PositionPicker({ units, value, onChange, emptyText }: { units: Unit[]; 
                     </div>
                 </div>
             ))}
+            </div>
             {missing.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-bold text-amber-700">ไม่มีในโครงสร้างปีนี้แล้ว:</span>

@@ -1076,7 +1076,11 @@ function DocumentsPageContent() {
                 {tab === "request" && (
                     <div className="bg-white rounded-2xl border border-slate-100 p-6 md:p-8">
                         {/* Stepper Header */}
-                        <div className="flex items-start mb-5 md:mb-8 max-w-2xl mx-auto [&_span]:text-[11px] md:[&_span]:text-xs">
+                        <div className="md:hidden mb-5 space-y-2">
+                            <div className="flex gap-1.5">{[1, 2, 3].map(n => <i key={n} className={cn("h-1 flex-1 rounded-full", step >= n ? "bg-blue-600" : "bg-slate-300")} />)}</div>
+                            <p className="text-[13px] text-slate-500">ขั้นที่ {step} จาก 3 · {step === 1 ? "ข้อมูลผู้ขอ" : step === 2 ? "เลือกประเภทเอกสาร" : "กรอกรายละเอียด"}</p>
+                        </div>
+                        <div className="hidden md:flex items-start mb-8 max-w-2xl mx-auto">
                             <div className={cn("flex-1 flex flex-col items-center gap-2", step >= 1 ? "text-blue-600" : "text-slate-400")}>
                                 <div className={cn("w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold", step >= 1 ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400")}>1</div>
                                 <span className="text-xs font-semibold text-center">ข้อมูลผู้ขอ</span>
@@ -1096,7 +1100,7 @@ function DocumentsPageContent() {
                         {/* Step 1: Requester Info */}
                         {step === 1 && (
                             <div className="max-w-xl mx-auto animate-fade-in-up">
-                                <h2 className="text-xl font-bold text-slate-800 mb-6 text-center">ระบุข้อมูลผู้ขอจัดทำเอกสาร</h2>
+                                <h2 className="text-lg md:text-xl font-bold text-slate-800 mb-4 md:mb-6 md:text-center">ระบุข้อมูลผู้ขอจัดทำเอกสาร</h2>
 
                                 <div className="space-y-5">
                                     <div>
@@ -1708,10 +1712,10 @@ function DocumentsPageContent() {
                 {/* ─── TAB: PENDING REQUESTS ─── */}
                 {tab === "pending" && (
                     <div className="space-y-4">
-                        <div className="flex flex-wrap gap-2" role="tablist" aria-label="สถานะคำขอ">
+                        <div className="flex gap-2 overflow-x-auto md:flex-wrap" role="tablist" aria-label="สถานะคำขอ" style={{ scrollbarWidth: "none" }}>
                             {([["active", "กำลังดำเนินการ", displayRequests.length - doneCount], ["done", "เสร็จสิ้นแล้ว", doneCount], ["all", "ทั้งหมด", displayRequests.length]] as const).map(([k, label, n]) => (
                                 <button key={k} role="tab" aria-selected={filterNow === k} onClick={() => setHistoryFilter(k)}
-                                    className={cn("px-3.5 py-1.5 rounded-full text-xs font-bold border", filterNow === k ? "bg-slate-800 text-white border-slate-800" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300")}>
+                                    className={cn("shrink-0 h-9 md:h-auto px-4 md:px-3.5 md:py-1.5 rounded-full text-[13px] md:text-xs font-bold border", filterNow === k ? "bg-blue-600 text-white border-blue-600 md:bg-slate-800 md:border-slate-800" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300")}>
                                     {label} <span className="opacity-60">{n}</span>
                                 </button>
                             ))}

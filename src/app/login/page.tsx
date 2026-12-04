@@ -40,7 +40,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-slate-50">
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-gradient-to-b from-[#e8eef7] to-slate-50">
       {/* Dynamic Background Elements */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-sky-100 blur-[120px] rounded-full" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-100 blur-[120px] rounded-full" />
@@ -50,17 +50,16 @@ export default function LoginPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="bg-white border border-slate-200/60 rounded-3xl p-8 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] relative overflow-hidden"
+          className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-[0_20px_50px_-20px_rgba(15,23,42,0.2)] relative overflow-hidden"
         >
-          {/* Decorative line */}
-          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#009EDB] via-[#0072B5] to-[#009EDB] animate-gradient-x" />
 
           {/* Logo */}
-          <div className="h-40 flex flex-col items-center justify-center mb-6">
+          <div className="flex flex-col items-center justify-center mb-6 gap-1">
             <div className="w-28 h-28 mb-1 overflow-hidden transform hover:scale-110 transition-transform duration-500 cursor-pointer">
               <img src="/logo-fityatulhaq.png" alt="โลโก้ฟิตยะตุลฮัก" className="w-full h-full object-contain" />
             </div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tighter uppercase text-center px-2">Fityatulhaq Management</h1>
+            <h1 className="text-xl font-bold text-slate-900 tracking-wide uppercase text-center px-2">Fityatulhaq Management</h1>
+            <p className="text-sm text-slate-500 text-center">ระบบบริหารเอกสาร โครงการ และสมาชิก</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -75,7 +74,7 @@ export default function LoginPage() {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="block w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009EDB]/20 focus:border-[#009EDB] transition-all text-sm font-medium"
+                  className="block w-full pl-10 pr-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009EDB]/20 focus:border-[#009EDB] transition-all text-sm font-medium"
                   placeholder="admin"
                 />
               </div>
@@ -92,7 +91,7 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-10 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009EDB]/20 focus:border-[#009EDB] transition-all text-sm font-medium"
+                  className="block w-full pl-10 pr-11 py-3 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009EDB]/20 focus:border-[#009EDB] transition-all text-sm font-medium"
                   placeholder="••••••••"
                 />
                 <button
@@ -110,15 +109,15 @@ export default function LoginPage() {
               <input
                 id="remember"
                 type="checkbox"
-                className="h-4 w-4 rounded border-slate-300 bg-white text-[#009EDB] focus:ring-[#009EDB]/20"
+                className="h-5 w-5 rounded border-slate-400 bg-white text-blue-600 focus:ring-blue-500/20"
               />
-              <label htmlFor="remember" className="ml-2 block text-xs text-slate-500 font-medium select-none cursor-pointer">จดจำฉันไว้</label>
+              <label htmlFor="remember" className="ml-2 block text-sm text-slate-600 select-none cursor-pointer">จดจำฉันไว้ในเครื่องนี้</label>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-gradient-to-r from-[#009EDB] to-[#0072B5] hover:opacity-90 text-white font-bold rounded-xl shadow-lg shadow-sky-600/20 active:scale-[0.98] transition-all disabled:opacity-70 disabled:cursor-not-allowed group mt-2"
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-sm shadow-sky-600/20 active:scale-[0.98] transition-all disabled:opacity-70 disabled:cursor-not-allowed group mt-2"
             >
               {loading ? (
                 <Loader className="w-5 h-5 animate-spin" />
@@ -131,7 +130,8 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-8 text-center border-t border-slate-100 pt-6">
+          <p className="mt-4 text-center text-xs text-slate-500">ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ</p>
+          <div className="mt-6 text-center border-t border-slate-100 pt-5">
             <p className="text-[10px] text-slate-400 font-medium tracking-tight">
               © 2026 Fityatulhaq. All rights reserved.
             </p>
