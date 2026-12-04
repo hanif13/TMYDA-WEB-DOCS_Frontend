@@ -274,3 +274,16 @@ body {
   /* floating save bars become full-width bars on the bottom edge */
   main :is(.fixed, .sticky)[class*="bottom-"]:not(.mfab) { left: 0; right: 0; width: auto; border-radius: 0; }
 }
+
+/* Phones: pop-up sheets use compact headers/bodies (same content) */
+@media (max-width: 639px) {
+  .fixed.inset-0.flex > :first-child > :is(div, header)[class*="p-6"],
+  .fixed.inset-0.flex > :first-child > :is(div, header)[class*="p-8"],
+  .fixed.inset-0.flex > :first-child > :is(div, header)[class*="px-6"] { padding: 0.875rem 1rem !important; }
+  .fixed.inset-0.flex > :first-child form[class*="p-6"], .fixed.inset-0.flex > :first-child form[class*="p-8"], .fixed.inset-0.flex > :first-child form[class*="p-10"],
+  .fixed.inset-0.flex > :first-child > div[class*="overflow-y-auto"][class*="p-"] { padding: 1rem !important; }
+  .fixed.inset-0.flex > :first-child [class*="h-14"][class*="w-14"] { display: none; }
+  .fixed.inset-0.flex > :first-child h2, .fixed.inset-0.flex > :first-child h3 { font-size: 1.0625rem; line-height: 1.3; }
+  .fixed.inset-0.flex > :first-child :is(.space-y-8) > :not(:last-child) { margin-bottom: 1rem; }
+  .fixed.inset-0.flex > :first-child button[type="submit"], .fixed.inset-0.flex > :first-child form button:is([class*="bg-blue-600"], [class*="bg-slate-900"]) { min-height: 46px; border-radius: 12px; }
+}

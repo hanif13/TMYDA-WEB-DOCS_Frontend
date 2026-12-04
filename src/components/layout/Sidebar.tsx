@@ -78,6 +78,19 @@ export const navGroups = [
     },
 ];
 
+
+// Phone drawer: 8 work categories (redesign board A3). Items come from the permission-filtered sidebar list by href.
+const PHONE_CATS: { label: string; icon: any; hrefs: string[] }[] = [
+    { label: 'ภาพรวม', icon: LayoutDashboard, hrefs: ['/', '/calendar', '/committee', '/transliteration'] },
+    { label: 'โครงการ', icon: FolderKanban, hrefs: ['/projects', '/annual-projects', '/completed-projects'] },
+    { label: 'เอกสาร', icon: FileText, hrefs: ['/documents?tab=request', '/documents?tab=pending', '/approvals', '/registry'] },
+    { label: 'การเงิน', icon: Receipt, hrefs: ['/income-expense'] },
+    { label: 'สมาชิก', icon: Users, hrefs: ['/members', '/website/members', '/website/mailings', '/website/email-templates'] },
+    { label: 'สื่อ', icon: Megaphone, hrefs: ['/media-review', '/media-review/calendar'] },
+    { label: 'เว็บไซต์', icon: Globe, hrefs: ['/website/home', '/website/about', '/website/pages', '/website/news', '/website/announcements', '/website/webboard'] },
+    { label: 'ระบบ', icon: Settings, hrefs: ['/users', '/settings/years', '/settings/structure', '/activity-logs'] },
+];
+
 // Role display config
 const ROLE_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
     SUPER_ADMIN: { label: 'ผู้ดูแลระบบ', color: 'text-amber-400', bgColor: 'bg-amber-500/20' },
@@ -102,6 +115,7 @@ export function Sidebar({
     // States for dropdowns
     const [yearSwitcherOpen, setYearSwitcherOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
+    const [phoneOpen, setPhoneOpen] = useState<string | null>(null);
 
     // Refs for click-outside detection
     const yearSwitcherRef = useRef<HTMLDivElement>(null);
@@ -285,6 +299,53 @@ export function Sidebar({
 
                 {/* Navigation */}
                 <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+                    {/* Phones: 8 work categories */}
+                    <div className="md:hidden space-y-1">
+                        {(() => {
+                            const all = filteredGroups.flatMap(g => g.items);
+                            const used = new Set<string>();
+                            const cats = PHONE_CATS.map(c => {
+                                const items = c.hrefs.map(h => all.find(i => i.href === h)).filter(Boolean) as typeof all;
+                                items.forEach(i => used.add(i.href));
+                                return { ...c, items };
+                            });
+                            const rest = all.filter(i => !used.has(i.href));
+                            if (rest.length) cats.push({ label: 'อื่น ๆ', icon: Settings, hrefs: [], items: rest });
+                            return cats.filter(c => c.items.length > 0).map(c => {
+                                const fullCurrentPath = pathname + (searchParams.toString() ? ('?' + searchParams.toString()) : '');
+                                const act = c.items.some(i => i.href.includes('?') ? fullCurrentPath === i.href : i.href === activeHref);
+                                const open = phoneOpen === c.label || (phoneOpen === null && act);
+                                const cnt = c.items.reduce((n, i) => n + (badges[i.href] || 0), 0);
+                                return (
+                                    <div key={c.label}>
+                                        <button type="button" onClick={() => setPhoneOpen(open ? '' : c.label)} aria-expanded={open}
+                                            className={cn("w-full flex items-center gap-3 px-3 h-12 rounded-xl text-[15px] font-medium", act ? "text-white" : "text-slate-300", open && "bg-white/5")}>
+                                            <c.icon className="h-5 w-5 text-slate-400" />
+                                            <span className="flex-1 text-left">{c.label}</span>
+                                            {cnt > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center">{cnt}</span>}
+                                            <ChevronDown className={cn("h-4 w-4 text-slate-500 transition-transform", open && "rotate-180")} />
+                                        </button>
+                                        {open && (
+                                            <div className="pl-4 pb-1 space-y-0.5">
+                                                {c.items.map(item => {
+                                                    const on = item.href.includes('?') ? fullCurrentPath === item.href : item.href === activeHref;
+                                                    return (
+                                                        <Link key={item.href} href={item.href} onClick={() => onClose()}
+                                                            className={cn("flex items-center gap-3 px-3 h-11 rounded-xl text-sm", on ? "bg-blue-600 text-white" : "text-slate-400 active:bg-white/5")}>
+                                                            <item.icon className="h-4 w-4 shrink-0" />
+                                                            <span className="truncate flex-1">{item.name}</span>
+                                                            {!!badges[item.href] && <span className="min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center">{badges[item.href]}</span>}
+                                                        </Link>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            });
+                        })()}
+                    </div>
+                    <div className="hidden md:block space-y-5">
                     {filteredGroups.map((group) => (
                         <div key={group.label}>
                             <button 
@@ -336,6 +397,7 @@ export function Sidebar({
                             </div>
                         </div>
                     ))}
+                    </div>
 
                 </nav>
 
