@@ -4,13 +4,14 @@ import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "react-hot-toast";
 import { Save, Building2, Users, FileText, ShieldCheck, Bell, Database, Loader } from "lucide-react";
-import { fetchDepartments } from "@/lib/api";
+import { fetchDepartments, fetchSystemSettings, saveSystemSettings, apiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 export default function SettingsPage() {
     const { data: session } = useSession();
     const userRole = (session?.user as any)?.role || "USER";
-    const isViewer = userRole !== "SUPER_ADMIN";
+    const userPerms: string[] = (session?.user as any)?.permissions || [];
+    const isViewer = !(userRole === "SUPER_ADMIN" || userPerms.includes("settings.edit") || userPerms.includes("all"));
 
     const [orgName, setOrgName] = useState("ฟิตยะตุลฮัก");
     const [orgNameEn, setOrgNameEn] = useState("Fityatulhak");
@@ -31,8 +32,36 @@ export default function SettingsPage() {
             .finally(() => setLoadingDepts(false));
     }, []);
 
-    const handleSave = () => {
-        toast.success("บันทึกการตั้งค่าสำเร็จ!", { icon: "⚙️" });
+    const [health, setHealth] = useState<{ documents: { ok: boolean; count: number }; finance: { ok: boolean; count: number }; projects: { ok: boolean; count: number } } | null>(null);
+    const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        fetchSystemSettings().then(r => {
+            const v = r.settings || {};
+            if (v.orgName !== undefined) setOrgName(v.orgName);
+            if (v.orgNameEn !== undefined) setOrgNameEn(v.orgNameEn);
+            if (v.fiscalYear !== undefined) setFiscalYear(v.fiscalYear);
+            if (v.totalBudget !== undefined) setTotalBudget(String(v.totalBudget));
+            if (v.phone !== undefined) setPhone(v.phone);
+            if (v.address !== undefined) setAddress(v.address);
+            if (v.docApprover !== undefined) setDocApprover(v.docApprover);
+            if (v.docReviewer !== undefined) setDocReviewer(v.docReviewer);
+            if (v.secretary !== undefined) setSecretary(v.secretary);
+            setUpdatedAt(r.updatedAt);
+            setHealth(r.health);
+        }).catch(e => toast.error(apiErrorMessage(e, "โหลดการตั้งค่าไม่สำเร็จ")));
+    }, []);
+
+    const handleSave = async () => {
+        setSaving(true);
+        try {
+            const r = await saveSystemSettings({ orgName, orgNameEn, fiscalYear, totalBudget: totalBudget === "" ? undefined : Number(totalBudget), phone, address, docApprover, docReviewer, secretary });
+            setUpdatedAt(r.updatedAt);
+            toast.success("บันทึกการตั้งค่าแล้ว");
+        } catch (e) {
+            toast.error(apiErrorMessage(e, "บันทึกการตั้งค่าไม่สำเร็จ"));
+        } finally { setSaving(false); }
     };
 
     return (
@@ -44,8 +73,8 @@ export default function SettingsPage() {
                     <p className="text-sm text-slate-500 mt-0.5">ข้อมูลองค์กร ผู้รับผิดชอบ และการแจ้งเตือน</p>
                 </div>
                 {!isViewer && (
-                    <button onClick={handleSave}
-                        className="flex items-center gap-2 bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-blue-700 shadow-sm shadow-blue-200 transition-colors">
+                    <button onClick={handleSave} disabled={saving}
+                        className="flex items-center gap-2 disabled:opacity-60 bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-blue-700 shadow-sm shadow-blue-200 transition-colors">
                         <Save className="w-4 h-4" /> บันทึกการตั้งค่า
                     </button>
                 )}
@@ -56,12 +85,12 @@ export default function SettingsPage() {
                 <h3 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
                     <Database className="w-4 h-4 text-slate-400" /> สถานะระบบ
                 </h3>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {[
-                        { label: "ระบบเอกสาร", status: "ใช้งานได้", color: "bg-green-50 text-green-700 border-green-100" },
-                        { label: "ระบบงบประมาณ", status: "ใช้งานได้", color: "bg-green-50 text-green-700 border-green-100" },
-                        { label: "ระบบโครงการ", status: "ใช้งานได้", color: "bg-green-50 text-green-700 border-green-100" },
-                    ].map(s => (
+                        { label: "ระบบเอกสาร", p: health?.documents, unit: "เอกสาร" },
+                        { label: "ระบบงบประมาณ", p: health?.finance, unit: "รายการเงิน" },
+                        { label: "ระบบโครงการ", p: health?.projects, unit: "โครงการ" },
+                    ].map(x => ({ label: x.label, status: !health ? "กำลังตรวจ…" : x.p?.ok ? `ใช้งานได้ · ${x.p.count.toLocaleString()} ${x.unit}` : "ติดต่อไม่ได้", color: !health ? "bg-slate-50 text-slate-600 border-slate-100" : x.p?.ok ? "bg-green-50 text-green-700 border-green-100" : "bg-red-50 text-red-700 border-red-100" })).map(s => (
                         <div key={s.label} className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium ${s.color}`}>
                             <span className="w-1.5 h-1.5 rounded-full bg-green-500 flex-shrink-0" />
                             <div>
@@ -71,7 +100,7 @@ export default function SettingsPage() {
                         </div>
                     ))}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-3">ระบบใช้ Mock Data (ข้อมูลจำลอง) — รองรับทุก Feature แบบ Offline</p>
+                <p className="text-[11px] text-slate-400 mt-3">ตรวจจากฐานข้อมูลจริงทุกครั้งที่เปิดหน้านี้{updatedAt ? ` · บันทึกการตั้งค่าล่าสุด ${new Date(updatedAt).toLocaleString("th-TH")}` : " · ยังไม่เคยบันทึกการตั้งค่า (แสดงค่าเริ่มต้น)"}</p>
             </div>
 
             {/* Organization Info */}
@@ -79,7 +108,7 @@ export default function SettingsPage() {
                 <h2 className="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-blue-500" /> ข้อมูลองค์กร
                 </h2>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label className="text-xs font-semibold text-slate-500 mb-1.5 block">ชื่อองค์กร (ภาษาไทย)</label>
                         <input value={orgName} onChange={e => !isViewer && setOrgName(e.target.value)} readOnly={isViewer}
@@ -105,7 +134,7 @@ export default function SettingsPage() {
                         <input value={phone} onChange={e => !isViewer && setPhone(e.target.value)} readOnly={isViewer}
                             className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                         <label className="text-xs font-semibold text-slate-500 mb-1.5 block">ที่อยู่</label>
                         <input value={address} onChange={e => !isViewer && setAddress(e.target.value)} readOnly={isViewer}
                             className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />

@@ -74,6 +74,7 @@ export const navGroups = [
             { name: 'โครงสร้างหน่วยงาน', href: '/settings/structure', icon: Building2, permission: 'settings.view' },
             { name: 'ตั้งค่าการอนุมัติเอกสาร', href: '/settings/document-flow', icon: Workflow, permission: 'settings.edit', superAdminOnly: true },
             { name: 'ประวัติการใช้งาน', href: '/activity-logs', icon: LayoutDashboard, permission: 'activity_logs.view' },
+            { name: 'ตั้งค่าระบบ', href: '/settings', icon: Settings, permission: 'settings.view' },
         ],
     },
 ];
@@ -88,7 +89,7 @@ const PHONE_CATS: { label: string; icon: any; hrefs: string[] }[] = [
     { label: 'สมาชิก', icon: Users, hrefs: ['/members', '/website/members', '/website/mailings', '/website/email-templates'] },
     { label: 'สื่อ', icon: Megaphone, hrefs: ['/media-review', '/media-review/calendar'] },
     { label: 'เว็บไซต์', icon: Globe, hrefs: ['/website/home', '/website/about', '/website/pages', '/website/news', '/website/announcements', '/website/webboard'] },
-    { label: 'ระบบ', icon: Settings, hrefs: ['/users', '/settings/years', '/settings/structure', '/activity-logs'] },
+    { label: 'ระบบ', icon: Settings, hrefs: ['/users', '/settings/years', '/settings/structure', '/settings/document-flow', '/settings', '/activity-logs'] },
 ];
 
 // Role display config

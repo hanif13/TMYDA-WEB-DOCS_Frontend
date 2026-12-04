@@ -1051,3 +1051,12 @@ export const subscribePush = (subscription: PushSubscriptionJSON) => apiFetch<{ 
 export const unsubscribePush = (by: { endpoint?: string; id?: string }) => apiFetch<{ ok: true }>("/notifications/unsubscribe", { method: "POST", body: JSON.stringify(by) });
 export const saveNotifyPrefs = (prefs: Record<string, NotifyChannel>) => apiFetch<{ ok: true; prefs: Record<string, NotifyChannel> }>("/notifications/prefs", { method: "PUT", body: JSON.stringify({ prefs }) });
 export const sendTestPush = () => apiFetch<{ ok: true; devices: number }>("/notifications/test", { method: "POST" });
+
+// ─── SYSTEM SETTINGS (/settings page) ──────────────────────
+export type SystemSettings = {
+    orgName?: string; orgNameEn?: string; fiscalYear?: string; totalBudget?: number; phone?: string; address?: string;
+    docApprover?: string; docReviewer?: string; secretary?: string;
+};
+type Probe = { ok: boolean; count: number };
+export const fetchSystemSettings = () => apiFetch<{ settings: SystemSettings | null; updatedAt: string | null; health: { documents: Probe; finance: Probe; projects: Probe } }>("/system-settings");
+export const saveSystemSettings = (s: SystemSettings) => apiFetch<{ settings: SystemSettings; updatedAt: string }>("/system-settings", { method: "PUT", body: JSON.stringify(s) });
