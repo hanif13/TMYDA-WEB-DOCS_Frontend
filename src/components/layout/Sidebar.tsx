@@ -200,6 +200,17 @@ export function Sidebar({
         };
     }).filter(group => group.items.length > 0);
 
+    // Phones: start with only the group that holds the current page open, so the drawer is short (desktop is unchanged)
+    const phoneInit = useRef(false);
+    useEffect(() => {
+        if (phoneInit.current || typeof window === 'undefined' || window.innerWidth >= 768 || !filteredGroups.length) return;
+        phoneInit.current = true;
+        const open = filteredGroups.find(g => g.items.some(i => i.href === activeHref || (i.href.includes('?') && i.href.split('?')[0] === pathname)))?.label;
+        const next: Record<string, boolean> = {};
+        filteredGroups.forEach(g => { if (g.label !== open) next[g.label] = true; });
+        setCollapsedGroups(next);
+    }, [filteredGroups, activeHref, pathname]);
+
     return (
         <>
             {/* Backdrop for mobile */}

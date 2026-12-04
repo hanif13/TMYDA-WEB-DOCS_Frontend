@@ -171,6 +171,71 @@ export default function MembersPage() {
 
     return (
         <div className="p-6 max-w-7xl mx-auto space-y-8">
+            {/* Phone view (matches the approved redesign) */}
+            <div className="m2 md:hidden">
+                <div className="stack" style={{ gap: 2 }}>
+                    <div className="h1" style={{ fontSize: 22 }}>ข้อมูลสมาชิก</div>
+                    <div className="sm t3">จัดการข้อมูลผู้สมัครสมาชิกจากฟอร์มสาธารณะ</div>
+                </div>
+                <div className="chips">
+                    {[
+                        ['', `ทั้งหมด${stats ? ` ${stats.total}` : ''}`],
+                        ['รอตรวจสอบ', `รอตรวจ${stats ? ` ${stats.pending}` : ''}`],
+                        ['อนุมัติ', `อนุมัติ${stats ? ` ${stats.approved}` : ''}`],
+                        ['ไม่อนุมัติ', `ไม่อนุมัติ${stats ? ` ${stats.rejected}` : ''}`],
+                        ['ยกเลิก', 'ยกเลิกสมาชิก'],
+                        ['slips', `สลิปรอตรวจ${stats ? ` ${stats.pendingSlips ?? 0}` : ''}`],
+                    ].map(([v, label]) => (
+                        <button type="button" key={v || 'all'} className={cn('chip', statusFilter === v && 'on')} onClick={() => { setStatusFilter(v); setPage(1); }}>{label}</button>
+                    ))}
+                </div>
+                <div className="field tx">
+                    <svg className="i m" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-5-5" /></svg>
+                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="ชื่อ เบอร์โทร อีเมล" className="grow" style={{ background: 'transparent', border: 0, outline: 0, minWidth: 0 }} />
+                </div>
+                {members.length === 0 ? (
+                    <div className="card sm t3" style={{ textAlign: 'center', padding: 28 }}>ยังไม่มีข้อมูลสมาชิก<br />ข้อมูลจะแสดงเมื่อมีคนสมัครผ่านฟอร์มสาธารณะ</div>
+                ) : (
+                    <div className="list">
+                        {members.map(member => {
+                            const sc = STATUS_CONFIG[member.status] || STATUS_CONFIG['รอตรวจสอบ'];
+                            const kind = member.status === 'อนุมัติ' ? 'ok' : member.status === 'รอตรวจสอบ' ? 'warn' : member.status === 'ไม่อนุมัติ' ? 'bad' : 'gray';
+                            return (
+                                <div key={member.id} className="item" style={{ alignItems: 'flex-start' }}>
+                                    <button type="button" className="hs grow" style={{ textAlign: 'left', background: 'none', border: 0, padding: 0, alignItems: 'flex-start', cursor: 'pointer' }} onClick={() => handleViewDetail(member)}>
+                                        <span className="avatar" style={{ background: '#2563eb', width: 40, height: 40 }}>{(member.fullName || '?').trim().charAt(0)}</span>
+                                        <span className="grow" style={{ display: 'block' }}>
+                                            <span className="h3 sm" style={{ display: 'block' }}>{member.fullName}{member.nickname ? <span className="t3" style={{ fontWeight: 400 }}> ({member.nickname})</span> : null}</span>
+                                            <span className="xs t3" style={{ display: 'block' }}>{member.workProvince || '-'} · สมัคร {formatDate(member.createdAt)}</span>
+                                            <span className="xs t3" style={{ display: 'block' }}>{member.monthlyFee ? `ค่าบำรุง ${member.monthlyFee.toLocaleString('th-TH')} บาท/ด.` : 'ค่าบำรุง ยังไม่ระบุ'}{member._count?.payments > 0 ? ' · มีสลิปรอตรวจ' : ''}</span>
+                                        </span>
+                                    </button>
+                                    <span className="hs" style={{ flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+                                        <span className={cn('badge', kind)}>{sc.label}</span>
+                                        {canManage && (
+                                            <span className="hs" style={{ gap: 6 }}>
+                                                <button type="button" aria-label="เปลี่ยนสถานะ" className="ibtn" style={{ width: 36, height: 36 }} onClick={() => handleOpenStatusModal(member)}><CheckCircle2 className="i m" /></button>
+                                                <button type="button" aria-label="ลบ" className="ibtn" style={{ width: 36, height: 36, color: '#b91c1c', background: '#fee2e2' }} onClick={() => handleDelete(member.id, member.fullName)}><Trash2 className="i m" /></button>
+                                            </span>
+                                        )}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+                {pagination && pagination.totalPages > 1 && (
+                    <div className="hs xs t3" style={{ justifyContent: 'space-between' }}>
+                        <span>แสดง {((page - 1) * limit) + 1}–{Math.min(page * limit, pagination.total)} จาก {pagination.total}</span>
+                        <span className="hs" style={{ gap: 8 }}>
+                            <button type="button" disabled={page <= 1} className="btn ghost sm" onClick={() => setPage(p => Math.max(1, p - 1))}>‹ ก่อนหน้า</button>
+                            <button type="button" disabled={page >= pagination.totalPages} className="btn ghost sm" onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}>ถัดไป ›</button>
+                        </span>
+                    </div>
+                )}
+            </div>
+
+            <div className="hidden md:block space-y-8">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div className="flex flex-col gap-2">
@@ -404,6 +469,8 @@ export default function MembersPage() {
                         </div>
                     </div>
                 )}
+            </div>
+
             </div>
 
             {/* ═══════ Detail Modal ═══════ */}
