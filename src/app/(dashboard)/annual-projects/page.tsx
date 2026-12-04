@@ -666,6 +666,59 @@ export default function AnnualProjectsPage() {
                 </div>
             ) : (
                 <div className="space-y-6 animate-fade-in-up">
+                    {/* Phone view (matches the approved redesign) */}
+                    <div className="m2 md:hidden">
+                        <div className="stack" style={{ gap: 2 }}>
+                            <div className="h1" style={{ fontSize: 22 }}>แผนงานโครงการประจำปี</div>
+                            <div className="sm t3">บริหารจัดการงบประมาณและติดตามความคืบหน้าโครงการทั้งหมดแยกตามปีงบประมาณ</div>
+                        </div>
+                        <div className="chips">
+                            {plans.map(p => <button type="button" key={p.id} className={cn('chip', (selectedPlanId === p.id || (!selectedPlanId && plans[0]?.id === p.id)) && 'on')} onClick={() => setSelectedPlanId(p.id)}>ปี {p.thaiYear}</button>)}
+                        </div>
+                        <div className="card stack" style={{ gap: 6 }}>
+                            <div className="sec"><span className="sm t2">โครงการ {stats.total} · ตามแผน {stats.plannedProjectsCount} · นอกแผน {stats.unplannedCount}</span><b className="num">{stats.usedPercent}%</b></div>
+                            <div className="bar2"><i style={{ width: `${stats.usedPercent}%` }} /></div>
+                            <div className="xs t3">ใช้งบ {stats.usedPercent}% · กำลังทำ {stats.inProgress} · รอสรุปผล {stats.waitingSummary ?? 0} · เสร็จ {stats.completed} · ยังไม่เริ่ม {stats.planned}</div>
+                        </div>
+                        <div className="chips">
+                            {([['all', 'ทั้งหมด'], ['planned', 'ยังไม่เริ่ม'], ['in_progress', 'กำลังทำ'], ['waiting_summary', 'รอสรุปผล'], ['completed', 'เสร็จ']] as const).map(([v, label]) => (
+                                <button type="button" key={v} className={cn('chip', filterStatus === v && 'on')} onClick={() => setFilterStatus(v)}>{label}</button>
+                            ))}
+                        </div>
+                        <div className="chips">
+                            <button type="button" className={cn('chip', filterDept === 'all' && 'on')} onClick={() => setFilterDept('all')}>ทุกหน่วยงาน</button>
+                            {departments.map(d => <button type="button" key={d.id} className={cn('chip', filterDept === d.name && 'on')} onClick={() => setFilterDept(d.name)}>{d.name}</button>)}
+                        </div>
+                        <div className="sm t3">พบ {filteredProjects.length} โครงการ</div>
+                        {filteredProjects.length === 0 ? (
+                            <div className="card sm t3" style={{ textAlign: 'center', padding: 24 }}>ไม่พบโครงการ</div>
+                        ) : (
+                            <div className="list">
+                                {filteredProjects.map(p => {
+                                    const st: Record<string, [string, string]> = { planned: ['ยังไม่เริ่ม', 'gray'], in_progress: ['กำลังทำ', 'warn'], waiting_summary: ['รอสรุปผล', 'bad'], completed: ['เสร็จ', 'ok'], cancelled: ['ยกเลิก', 'gray'] };
+                                    const [label, kind] = st[p.status] || [p.status, 'gray'];
+                                    return (
+                                        <button type="button" key={p.id} className="item" style={{ width: '100%', textAlign: 'left', background: '#fff', border: 0, cursor: 'pointer', alignItems: 'flex-start' }} onClick={() => setSelectedProject(p)}>
+                                            <span className="grow" style={{ display: 'block' }}>
+                                                <span className="h3 sm" style={{ display: 'block' }}>{p.projectNumber ? `${p.projectNumber} ` : ''}{p.name}</span>
+                                                <span className="xs t3" style={{ display: 'block' }}>{p.department} · {formatMonths([...p.months])} · งบ {p.budget.toLocaleString()}</span>
+                                            </span>
+                                            <span className={cn('badge', kind)}>{label}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                        {!isViewer && (
+                            <div className="hs">
+                                <input id="annual-csv-mobile" type="file" accept=".csv" className="hidden" onChange={handleCsvUpload} />
+                                <label htmlFor="annual-csv-mobile" className="btn ghost sm grow" style={{ cursor: 'pointer' }}><UploadCloud className="i s" />นำเข้า CSV</label>
+                            </div>
+                        )}
+                        {!isViewer && <button type="button" aria-label="เพิ่มโครงการ" className="mfab" onClick={() => openAddProjectModal()}><Plus className="i" /></button>}
+                    </div>
+
+                    <div className="hidden md:block space-y-6">
                     {/* Header Section */}
                     <div className="relative overflow-hidden rounded-[2.5rem] bg-[#0f172a] p-8 text-white shadow-2xl">
                         <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-blue-600/20 to-transparent" />
@@ -1154,6 +1207,7 @@ export default function AnnualProjectsPage() {
                                 </div>
                             </div>
                         )}
+                    </div>
                     </div>
                 </div>
             )}

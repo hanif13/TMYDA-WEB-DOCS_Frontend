@@ -62,6 +62,7 @@ export default function ProjectsPage() {
     const [selectedAnnualPlanId, setSelectedAnnualPlanId] = useState("");
     const [isSubmittingPj, setIsSubmittingPj] = useState(false);
     const [filterDept, setFilterDept] = useState("");
+    const [mStage, setMStage] = useState<ProjectStep>("in_progress");
 
     const [unplannedForm, setUnplannedForm] = useState({
         name: "",
@@ -333,6 +334,50 @@ export default function ProjectsPage() {
 
     return (
         <div className="animate-fade-in space-y-6 pb-20">
+            {/* Phone view (matches the approved redesign) */}
+            <div className="m2 md:hidden">
+                <div className="stack" style={{ gap: 2 }}>
+                    <div className="h1" style={{ fontSize: 22 }}>ดำเนินโครงการ</div>
+                    <div className="sm t3">จัดการโครงการที่กำลังดำเนินการและสรุปผลตามลำดับขั้นตอน</div>
+                </div>
+                {(() => {
+                    const stages: [ProjectStep, string, string][] = [["in_progress", "กำลังทำ", "warn"], ["waiting_summary", "รอสรุปผล", "bad"], ["completed", "เสร็จสิ้น", "ok"]];
+                    const list = projects.filter(p => p.step === mStage && (!filterDept || p.department === filterDept));
+                    return (
+                        <>
+                            <div className="seg">
+                                {stages.map(([k, label]) => (
+                                    <button type="button" key={k} onClick={() => setMStage(k)} style={{ height: 36, border: 0, borderRadius: 9, fontSize: 13, background: mStage === k ? '#fff' : 'transparent', fontWeight: mStage === k ? 600 : 400, boxShadow: mStage === k ? '0 1px 3px rgba(15,23,42,.12)' : 'none' }}>{label} {projects.filter(p => p.step === k && (!filterDept || p.department === filterDept)).length}</button>
+                                ))}
+                            </div>
+                            <div className="chips">
+                                <button type="button" className={cn('chip', filterDept === '' && 'on')} onClick={() => setFilterDept('')}>ทุกหน่วยงาน</button>
+                                {departments.map(d => <button type="button" key={d.id} className={cn('chip', filterDept === d.name && 'on')} onClick={() => setFilterDept(d.name)}>{d.name}</button>)}
+                            </div>
+                            {list.length === 0 ? (
+                                <div className="card stack" style={{ alignItems: 'center', textAlign: 'center', padding: 24, gap: 8 }}><Archive className="i xl t3" /><div className="h3">ยังไม่มีโครงการในขั้นนี้</div>{!isViewer && mStage === 'in_progress' && <button type="button" className="btn" onClick={() => setShowNewProject(true)}><Plus className="i m" />เริ่มโครงการ</button>}</div>
+                            ) : (
+                                <div className="list">
+                                    {list.map(p => (
+                                        <button type="button" key={p.id} className="item" style={{ width: '100%', textAlign: 'left', background: '#fff', border: 0, cursor: 'pointer', alignItems: 'flex-start' }} onClick={() => setSelectedId(p.id)}>
+                                            <span className="grow" style={{ display: 'block' }}>
+                                                <span className="h3 sm" style={{ display: 'block' }}>{p.name}</span>
+                                                <span className="xs t3" style={{ display: 'block' }}>{p.department}{p.subDepartment ? ` (${p.subDepartment})` : ''} · ฿{((p.budgetUsed || 0) + (p.actualBudgetExternal || 0)).toLocaleString()} · {p.lead}</span>
+                                                {p.months.length > 0 && <span className="xs t3" style={{ display: 'block' }}>{p.months.length === 12 ? 'ตลอดทั้งปี' : `${THAI_MONTHS_SHORT[p.months[0] - 1]} – ${THAI_MONTHS_SHORT[p.months[p.months.length - 1] - 1]} (${p.months.length} เดือน)`}{p.completedMonths?.length ? ` · เสร็จ ${p.completedMonths.length}` : ''}</span>}
+                                            </span>
+                                            {p.isUnplanned && <span className="badge warn">Urgent</span>}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </>
+                    );
+                })()}
+                <div className="hs"><button type="button" className="btn ghost sm grow" onClick={() => refreshData()}><RefreshCcw className="i s" />รีเฟรช</button></div>
+                {!isViewer && <button type="button" aria-label="เริ่มโครงการใหม่" className="mfab" onClick={() => setShowNewProject(true)}><Plus className="i" /></button>}
+            </div>
+
+            <div className="hidden md:block space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
@@ -386,6 +431,8 @@ export default function ProjectsPage() {
 
                 {/* 4. Completed Projects */}
                 {renderStatusColumn("completed", "เสร็จสิ้นสมบูรณ์", "bg-purple-500", <CheckCircle2 className="w-4 h-4" />)}
+            </div>
+
             </div>
 
             {/* Project Detail Modal */}

@@ -287,6 +287,8 @@ export default function CommitteePage() {
     const canEdit = userRole === "SUPER_ADMIN" || userPermissions.includes('committee.edit');
     
     const [members, setMembers] = useState<CommitteeMember[]>([]);
+    const [mDept, setMDept] = useState<string>('all');
+    const [mSearch, setMSearch] = useState('');
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -722,6 +724,62 @@ export default function CommitteePage() {
 
     return (
         <div className="p-6 max-w-7xl mx-auto space-y-12">
+            {/* Phone view (matches the approved redesign) */}
+            <div className="m2 md:hidden">
+                <div className="stack" style={{ gap: 2 }}>
+                    <div className="h1" style={{ fontSize: 22 }}>คณะกรรมการ</div>
+                    <div className="sm t3">ทำเนียบคณะกรรมการและเจ้าหน้าที่แต่ละหน่วยงาน</div>
+                </div>
+                <div className="chips">
+                    <button type="button" className={cn('chip', mDept === 'all' && 'on')} onClick={() => setMDept('all')}>ทั้งหมด {members.length}</button>
+                    {dbDepartments.map((d: any) => (
+                        <button type="button" key={d.id} className={cn('chip', mDept === d.id && 'on')} onClick={() => setMDept(d.id)}>{d.name} {members.filter(m => m.departmentId === d.id).length}</button>
+                    ))}
+                </div>
+                <div className="field tx">
+                    <svg className="i m" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-5-5" /></svg>
+                    <input value={mSearch} onChange={e => setMSearch(e.target.value)} placeholder="ค้นหาชื่อหรือตำแหน่ง" className="grow" style={{ background: 'transparent', border: 0, outline: 0, minWidth: 0 }} />
+                </div>
+                {dbDepartments.filter((d: any) => mDept === 'all' || mDept === d.id).map((d: any) => {
+                    const list = members.filter(m => m.departmentId === d.id && (!mSearch.trim() || `${m.name} ${m.position}`.toLowerCase().includes(mSearch.trim().toLowerCase())));
+                    if (list.length === 0 && (mSearch.trim() || !canEdit)) return null;
+                    return (
+                        <div key={d.id} className="stack" style={{ gap: 8 }}>
+                            <div className="sec"><div><div className="h2">{d.name}</div><div className="xs t3">{list.length} คน</div></div>
+                                {canEdit && <span className="hs" style={{ gap: 6 }}>
+                                    <button type="button" className="btn ghost sm" onClick={() => { setEditingDeptId(d.id); setDeptFormData({ name: d.name, theme: d.theme || '' }); setIsDeptModalOpen(true); }}>แก้ชื่อ</button>
+                                </span>}
+                            </div>
+                            {list.length === 0 ? <div className="card sm t3" style={{ textAlign: 'center' }}>ยังไม่มีรายชื่อ</div> : (
+                                <div className="list">
+                                    {list.map(m => (
+                                        <div key={m.id} className="item">
+                                            <button type="button" className="hs grow" style={{ textAlign: 'left', background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => { setSelectedMember(m); setIsDetailModalOpen(true); }}>
+                                                <span className="avatar" style={{ width: 40, height: 40, background: '#7c3aed' }}>{(m.name || '?').trim().charAt(0)}</span>
+                                                <span className="grow" style={{ display: 'block' }}><span className="h3 sm" style={{ display: 'block' }}>{m.name}</span><span className="xs t3" style={{ display: 'block' }}>{m.position}</span></span>
+                                            </button>
+                                            {canEdit && <span className="hs" style={{ gap: 6 }}>
+                                                <button type="button" aria-label="แก้ไข" className="ibtn" style={{ width: 34, height: 34 }} onClick={() => handleEdit(m)}><Pencil className="i s" /></button>
+                                                <button type="button" aria-label="ลบ" className="ibtn" style={{ width: 34, height: 34, color: '#b91c1c', background: '#fee2e2' }} onClick={() => handleDelete(m.id, m.name)}><Trash2 className="i s" /></button>
+                                            </span>}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+                {canEdit && (
+                    <div className="hs">
+                        <input id="committee-csv-mobile" type="file" accept=".csv" className="hidden" onChange={handleCsvUpload} />
+                        <label htmlFor="committee-csv-mobile" className="btn ghost sm grow" style={{ cursor: 'pointer' }}><UploadCloud className="i s" />นำเข้า CSV</label>
+                        <button type="button" className="btn ghost sm grow" onClick={() => { setEditingDeptId(null); setDeptFormData({ name: '', theme: '' }); setIsDeptModalOpen(true); }}><LayoutGrid className="i s" />เพิ่มหน่วยงาน</button>
+                    </div>
+                )}
+                {canEdit && <button type="button" aria-label="เพิ่มรายชื่อ" className="mfab" onClick={() => { setEditingId(null); setFormData({ name: '', position: '', phoneNumber: '', email: '', occupation: '', departmentId: (mDept !== 'all' ? mDept : dbDepartments[0]?.id) || 'admin', order: '0' }); setPhoto(null); setPhotoPreview(null); setIsModalOpen(true); }}><Plus className="i" /></button>}
+            </div>
+
+            <div className="hidden md:block space-y-12">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div className="flex flex-col gap-2">
                     <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
@@ -846,6 +904,8 @@ export default function CommitteePage() {
                     ) : null}
                 </DragOverlay>
             </DndContext>
+
+            </div>
 
             {/* Create Member Modal */}
             {isModalOpen && (

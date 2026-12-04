@@ -354,6 +354,32 @@ export default function IncomeExpensePage() {
     return (
         <>
             <div className="space-y-5 animate-fade-in-up">
+            {/* Phone summary (matches the approved redesign) */}
+            <div className="m2 md:hidden">
+                <div className="stack" style={{ gap: 2 }}>
+                    <div className="h1" style={{ fontSize: 22 }}>รายรับ-รายจ่าย</div>
+                    <div className="sm t3">บันทึกและติดตามรายรับ-รายจ่าย เบิกจ่ายตามโครงการ พร้อมอ้างอิงเอกสาร</div>
+                </div>
+                <div className="card stack" style={{ gap: 6 }}>
+                    <span className="sm t3">คงเหลือสุทธิ</span>
+                    <b className="num" style={{ fontSize: 28, color: balance >= 0 ? '#15803d' : '#b91c1c' }}>{balance < 0 ? '-' : ''}฿{Math.abs(balance).toLocaleString()}</b>
+                    <div className="hs sm" style={{ gap: 14 }}><span style={{ color: '#15803d' }}>รับ ฿{totalIncome.toLocaleString()}</span><span style={{ color: '#b91c1c' }}>จ่าย -฿{totalExpense.toLocaleString()}</span></div>
+                </div>
+                <div className="grid2">
+                    <div className="kpi"><span className="xs t3">ยอดคืนเงิน</span><b className="num" style={{ fontSize: 17, color: '#2563eb' }}>฿{totalReturn.toLocaleString()}</b></div>
+                    <div className="kpi"><span className="xs t3">งบประมาณภายนอก</span><b className="num" style={{ fontSize: 17, color: '#7c3aed' }}>฿{totalExternalBudget.toLocaleString()}</b></div>
+                    <div className="kpi"><span className="xs t3">ใช้จ่ายจริง (โครงการ)</span><b className="num" style={{ fontSize: 17, color: '#b45309' }}>฿{totalActualSpent.toLocaleString()}</b></div>
+                    <div className="kpi"><span className="xs t3">เบิกทั่วไป</span><b className="num" style={{ fontSize: 17, color: '#be185d' }}>-฿{totalGeneralExpense.toLocaleString()}</b></div>
+                </div>
+                {!isViewer && (
+                    <div className="hs">
+                        <button type="button" className="btn ghost sm grow" onClick={() => setShowImportModal(true)}><UploadCloud className="i s" />นำเข้า CSV</button>
+                        <button type="button" className="btn sm grow" onClick={() => setTab("add")}><Plus className="i s" />เพิ่มรายการ</button>
+                    </div>
+                )}
+            </div>
+
+            <div className="hidden md:block space-y-5">
             {/* Header */}
             <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
@@ -418,6 +444,8 @@ export default function IncomeExpensePage() {
                         </div>
                     ))}
                 </div>
+            </div>
+
             </div>
 
             {/* Tabs */}

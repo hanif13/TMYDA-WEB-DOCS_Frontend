@@ -258,3 +258,19 @@ body {
 .m2 .field{width:100%;font:inherit}
 .m2 button,.m2 select,.m2 input{font:inherit}
 
+
+/* Phones: forms and page headings follow the redesign (white 46px fields, 13px labels, compact titles) */
+@media (max-width: 767px) {
+  main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select:not(.compact-select), textarea):not(.m2 *) {
+    background-color: #fff; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: none;
+  }
+  main :is(label, legend):is([class*="text-[10px]"], [class*="text-[11px]"], [class*="text-xs"]):not(.m2 *) {
+    font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 600; color: #334155;
+  }
+  main h1 { font-weight: 700; }
+  main h2 { font-size: 1.0625rem; }
+  main :is(.shadow-xl, .shadow-2xl, .shadow-lg) { box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+  main button:is([class*="bg-blue-600"], [class*="bg-gradient"]):not(.m2 *):not(.mfab) { min-height: 46px; border-radius: 12px; }
+  /* floating save bars become full-width bars on the bottom edge */
+  main :is(.fixed, .sticky)[class*="bottom-"]:not(.mfab) { left: 0; right: 0; width: auto; border-radius: 0; }
+}

@@ -152,6 +152,20 @@ export default function BudgetPage() {
                 </button>
             </div>
 
+            {/* Phone summary (matches the approved redesign) */}
+            <div className="m2 md:hidden">
+                <div className="card stack" style={{ gap: 4 }}>
+                    <span className="sm t3">คงเหลือสุทธิ (รายรับ − รายจ่าย + คืนเงิน)</span>
+                    <b className="num" style={{ fontSize: 28, color: balance >= 0 ? '#15803d' : '#b91c1c' }}>{balance < 0 ? '-' : ''}฿{Math.abs(balance).toLocaleString()}</b>
+                </div>
+                <div className="grid3">
+                    <div className="kpi"><span className="xs t3">รายรับ</span><b className="num" style={{ fontSize: 17, color: '#15803d' }}>{totalIncome.toLocaleString()}</b></div>
+                    <div className="kpi"><span className="xs t3">รายจ่าย</span><b className="num" style={{ fontSize: 17, color: '#b91c1c' }}>{totalExpense.toLocaleString()}</b></div>
+                    <div className="kpi"><span className="xs t3">คืนเงิน</span><b className="num" style={{ fontSize: 17, color: '#2563eb' }}>{totalReturn.toLocaleString()}</b></div>
+                </div>
+            </div>
+
+            <div className="hidden md:block">
             {/* Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
@@ -176,6 +190,8 @@ export default function BudgetPage() {
                         </div>
                     </div>
                 ))}
+            </div>
+
             </div>
 
             {/* Tabs */}

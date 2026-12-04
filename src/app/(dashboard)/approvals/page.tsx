@@ -209,6 +209,18 @@ export default function ApprovalsPage() {
 
     return (
         <div className="max-w-5xl mx-auto space-y-6">
+            <div className="m2 md:hidden">
+                <div className="stack" style={{ gap: 2 }}>
+                    <div className="h1" style={{ fontSize: 22 }}>เอกสารรอพิจารณา</div>
+                    <div className="sm t3">เอกสารที่รอคุณลงนามหรืออนุมัติ · เปิดอ่านก่อนตัดสินใจ</div>
+                </div>
+                <div className="seg">
+                    {([["inbox", `รอพิจารณา${items ? ` (${items.length})` : ""}`], ["done", "ที่ฉันพิจารณาแล้ว"]] as const).map(([k, label]) => (
+                        <button key={k} type="button" onClick={() => setTab(k)} className={tab === k ? "on" : ""} style={{ height: 36, border: 0, borderRadius: 9, fontSize: 13, background: tab === k ? "#fff" : "transparent", fontWeight: tab === k ? 600 : 400, boxShadow: tab === k ? "0 1px 3px rgba(15,23,42,.12)" : "none" }}>{label}</button>
+                    ))}
+                </div>
+            </div>
+            <div className="hidden md:block space-y-6">
             <div className="flex items-center gap-3">
                 <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg"><FileSignature className="w-5 h-5 text-white" /></div>
                 <div>
@@ -220,6 +232,7 @@ export default function ApprovalsPage() {
                 {([["inbox", `รอพิจารณา${items ? ` (${items.length})` : ""}`], ["done", "ที่ฉันพิจารณาแล้ว"]] as const).map(([k, label]) => (
                     <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-lg text-sm font-semibold ${tab === k ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>{label}</button>
                 ))}
+            </div>
             </div>
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 {tab === "done" ? <DoneList /> : !items ? <div className="py-16 text-center"><Loader2 className="w-6 h-6 animate-spin text-slate-300 mx-auto" /></div>

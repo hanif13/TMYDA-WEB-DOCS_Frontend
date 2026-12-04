@@ -313,6 +313,60 @@ export default function CalendarPage() {
 
     return (
         <div className="space-y-6">
+            {/* Phone view (matches the approved redesign) */}
+            <div className="m2 md:hidden">
+                <div className="sec"><button type="button" className="ibtn" aria-label="ก่อนหน้า" onClick={() => navigate(-1)}><ChevronLeft className="i m" /></button><div className="h2" style={{ textAlign: 'center' }}>{navTitle}</div><button type="button" className="ibtn" aria-label="ถัดไป" onClick={() => navigate(1)}><ChevronRight className="i m" /></button></div>
+                <div className="seg">
+                    {(["month", "week", "day"] as ViewMode[]).map((mode) => (
+                        <button type="button" key={mode} onClick={() => setViewMode(mode)} style={{ height: 36, border: 0, borderRadius: 9, fontSize: 13, background: viewMode === mode ? '#fff' : 'transparent', fontWeight: viewMode === mode ? 600 : 400, boxShadow: viewMode === mode ? '0 1px 3px rgba(15,23,42,.12)' : 'none' }}>{mode === "month" ? "เดือน" : mode === "week" ? "สัปดาห์" : "วัน"}</button>
+                    ))}
+                </div>
+                <div className="chips">
+                    <button type="button" className={cn('chip', filterDept === 'all' && 'on')} onClick={() => setFilterDept('all')}>ทุกหน่วยงาน</button>
+                    {departments.map((d: any) => (<button type="button" key={d.id} className={cn('chip', filterDept === d.id && 'on')} onClick={() => setFilterDept(d.id)}>{d.name}</button>))}
+                    <button type="button" className="chip" onClick={goToToday}>วันนี้</button>
+                </div>
+                {viewMode === 'month' && (() => {
+                    const first = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+                    const dim = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0).getDate();
+                    const cells: (Date | null)[] = [...Array(first.getDay()).fill(null), ...Array.from({ length: dim }, (_, i) => new Date(currentDate.getFullYear(), currentDate.getMonth(), i + 1))];
+                    return (
+                        <div className="card" style={{ padding: 8 }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', textAlign: 'center' }} className="xs t3">{THAI_DAYS.map(d => <span key={d}>{d}</span>)}</div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)' }}>
+                                {cells.map((d, i) => d ? (
+                                    <button type="button" key={i} onClick={() => setCurrentDate(d)} style={{ height: 42, border: 0, borderRadius: 10, background: isSameDay(d, currentDate) ? '#2563eb' : 'transparent', color: isSameDay(d, currentDate) ? '#fff' : isSameDay(d, today) ? '#2563eb' : '#0f172a', fontWeight: isSameDay(d, today) || isSameDay(d, currentDate) ? 700 : 400, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                                        <span style={{ fontSize: 14 }}>{d.getDate()}</span>
+                                        <i style={{ display: 'block', width: 5, height: 5, borderRadius: '50%', background: eventsForDay(d).length ? (isSameDay(d, currentDate) ? '#fff' : '#d97706') : 'transparent' }} />
+                                    </button>
+                                ) : <span key={i} />)}
+                            </div>
+                        </div>
+                    );
+                })()}
+                {(viewMode === 'month' ? [currentDate] : viewMode === 'week' ? getWeekDays(currentDate) : [currentDate]).map((day: Date) => {
+                    const evs = eventsForDay(day);
+                    return (
+                        <div key={day.toISOString()} className="stack" style={{ gap: 8 }}>
+                            <div className="sec"><div className="h3">{THAI_DAYS_FULL[day.getDay()]}ที่ {day.getDate()} {THAI_MONTHS[day.getMonth()]}</div>{canEdit && <button type="button" className="btn ghost sm" onClick={() => openCreateModal(day)}><Plus className="i s" />เพิ่ม</button>}</div>
+                            {evs.length === 0 ? <div className="card sm t3" style={{ textAlign: 'center' }}>ไม่มีกิจกรรม</div> : (
+                                <div className="list">
+                                    {evs.map(e => (
+                                        <button type="button" key={e.id} className="item" style={{ width: '100%', textAlign: 'left', background: '#fff', border: 0, cursor: 'pointer' }} onClick={() => setViewingEvent(e)}>
+                                            <span className="ic"><CalendarDays className="i m" /></span>
+                                            <span className="grow" style={{ display: 'block' }}><span className="h3 sm" style={{ display: 'block' }}>{e.title}</span><span className="xs t3" style={{ display: 'block' }}>{formatTime(e.date)}{e.endDate ? ` – ${formatTime(e.endDate)}` : ''}{e.location ? ` · ${e.location}` : ''}</span></span>
+                                            {e.department?.name && <span className="badge">{e.department.name}</span>}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+                {canEdit && <button type="button" aria-label="เพิ่มกิจกรรม" className="mfab" onClick={() => openCreateModal()}><Plus className="i" /></button>}
+            </div>
+
+            <div className="hidden md:block space-y-6">
             {/* Header */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
@@ -460,6 +514,7 @@ export default function CalendarPage() {
                 </div>
             </div>
 
+            </div>
             {/* View Event Modal */}
             {viewingEvent && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => setViewingEvent(null)}>
