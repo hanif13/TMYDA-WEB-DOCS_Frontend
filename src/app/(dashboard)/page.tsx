@@ -147,6 +147,77 @@ export default function DashboardPage() {
   );
 
   return (
+    <>
+    <div className="m2 md:hidden">
+      <div className="stack" style={{ gap: 4 }}>
+        <div className="h1" style={{ fontSize: 22 }}>ภาพรวมองค์กร</div>
+        <div className="sm t3">{new Date().toLocaleDateString("th-TH", { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
+      </div>
+      {!isViewer && (
+        <Link href="/projects" className="btn"><Plus className="i m" />จัดการโครงการ</Link>
+      )}
+      <div className="grid2">
+        {stats.map((stat, idx) => (
+          <div key={idx} className="kpi">
+            <span className={cn("ic", stat.bg, stat.text)}><stat.icon className="i m" /></span>
+            <span className="xs t3">{stat.name}</span>
+            <span className="hs" style={{ gap: 6, flexWrap: "wrap" }}><b className="num">{stat.value}</b><span className={cn("badge", stat.changeType === "success" ? "ok" : stat.changeType === "warn" ? "warn" : "gray")}>{stat.change}</span></span>
+            <span className="xs t3">{stat.detail}</span>
+          </div>
+        ))}
+      </div>
+      <div className="card stack">
+        <div className="sec"><div><div className="h3">วิเคราะห์สถานะโครงการ</div><div className="xs t3">สัดส่วนโครงการของปีงบประมาณ {selectedYear}</div></div></div>
+        {[["โครงการตามแผนงาน", totalPlanned, "#2563eb"], ["โครงการนอกแผนงาน", totalUnplanned, "#d97706"], ["ดำเนินการเสร็จสิ้น", totalCompleted, "#16a34a"]].map(([label, n, color]) => (
+          <div key={label as string}>
+            <div className="hs" style={{ justifyContent: "space-between" }}><span className="sm t2">{label}</span><b className="num" style={{ color: color as string }}>{n as number}</b></div>
+            <div className="bar2"><i style={{ width: `${projects.length > 0 ? ((n as number) / projects.length) * 100 : 0}%`, background: color as string }} /></div>
+          </div>
+        ))}
+      </div>
+      <div className="stack" style={{ gap: 8 }}>
+        <div className="sec"><div className="h2">โครงการที่เสร็จสิ้นล่าสุด</div></div>
+        {latest3Completed.length > 0 ? (
+          <div className="list">
+            {latest3Completed.map(proj => (
+              <Link key={proj.id} href={`/completed-projects?id=${proj.id}`} className="item">
+                <span className={cn("ic", getDeptStyle(proj.department).bg, getDeptStyle(proj.department).text)} style={{ fontSize: 12, fontWeight: 700 }}>{proj.department.substring(0, 2)}</span>
+                <div className="grow"><div className="h3 sm">{proj.name}</div><div className="xs t3">{proj.actualDate || proj.endDate}</div></div>
+                <ChevronRight className="i m t3" />
+              </Link>
+            ))}
+          </div>
+        ) : <div className="card sm t3" style={{ textAlign: "center" }}>ยังไม่มีโครงการที่บันทึกว่าเสร็จสิ้น</div>}
+      </div>
+      <div className="stack" style={{ gap: 8 }}>
+        <div className="sec"><div><div className="h2">บุคลากรแยกตามหน่วยงาน</div><div className="xs t3">สัดส่วนคณะกรรมการใน {depts.length} หน่วยงานหลัก</div></div></div>
+        {committeeByDept.length > 0 ? (
+          <div className="grid2">
+            {committeeByDept.map(dept => (
+              <div key={dept.id} className="kpi" style={{ textAlign: "center", alignItems: "center" }}>
+                <b className={cn("num", dept.style.text)}>{dept.count}</b>
+                <span className="xs t2">{dept.name}</span>
+              </div>
+            ))}
+          </div>
+        ) : <div className="card sm t3" style={{ textAlign: "center" }}>ไม่พบข้อมูลหน่วยงานคณะกรรมการ</div>}
+      </div>
+      <div className="stack" style={{ gap: 8 }}>
+        <div className="sec"><div className="h2">เอกสารล่าสุดในระบบ</div><Link href="/documents">ดูทั้งหมด</Link></div>
+        {documents.length > 0 ? (
+          <div className="list">
+            {documents.slice(0, 8).map(doc => (
+              <div key={doc.id} className="item">
+                <span className="ic"><FileText className="i m" /></span>
+                <div className="grow"><div className="h3 sm">{doc.name}</div><div className="xs t3">{doc.uploadedAt} · {doc.type}</div></div>
+              </div>
+            ))}
+          </div>
+        ) : <div className="card sm t3" style={{ textAlign: "center" }}>ไม่มีรายการเอกสาร</div>}
+      </div>
+    </div>
+
+    <div className="hidden md:block">
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex flex-col gap-4">
@@ -346,5 +417,7 @@ export default function DashboardPage() {
         </div>
       </div>
     </div>
+    </div>
+    </>
   );
 }
