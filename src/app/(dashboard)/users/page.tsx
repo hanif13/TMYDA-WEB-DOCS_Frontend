@@ -31,6 +31,7 @@ export default function UsersPage() {
     const canEditUsers = isSuperAdmin;
     const { selectedYear, availableYears } = useYear();
     const [showAddExisting, setShowAddExisting] = useState(false);
+    const [uTab, setUTab] = useState<'info' | 'perms' | 'years'>('info');
 
     const [users, setUsers] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -103,6 +104,7 @@ export default function UsersPage() {
     }
 
     const handleOpenModal = (user?: any) => {
+        setUTab('info');
         if (user) {
             setEditingUser(user);
             setFormData({
@@ -518,6 +520,13 @@ export default function UsersPage() {
                         </div>
 
                         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-10 space-y-8 custom-scrollbar">
+                            <div className="md:hidden grid grid-flow-col auto-cols-fr gap-1 rounded-xl bg-slate-200 p-1">
+                                {([['info', 'ข้อมูล'], ['perms', 'สิทธิ์'], ['years', 'ปีที่เข้าได้']] as const).map(([k, label]) => (
+                                    <button type="button" key={k} onClick={() => setUTab(k)} className={cn('h-9 rounded-lg text-[13px]', uTab === k ? 'bg-white font-semibold shadow-sm' : 'text-slate-600')}>{label}</button>
+                                ))}
+                            </div>
+                            <div className={cn('space-y-8', uTab !== 'info' && 'hidden md:block md:space-y-8')}>
+
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">ชื่อ - นามสกุล *</label>
@@ -596,6 +605,8 @@ export default function UsersPage() {
                                 </div>
                             </div>
 
+                            </div>
+                            <div className={cn('space-y-8', uTab !== 'perms' && 'hidden md:block md:space-y-8')}>
                             {formData.role !== 'SUPER_ADMIN' && (
                                 <div>
                                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">การเข้าถึงปี {selectedYear}</label>
@@ -705,6 +716,9 @@ export default function UsersPage() {
                                 </div>
                             </div>
 
+                            </div>
+                            <div className={cn('space-y-8', uTab !== 'years' && 'hidden md:block md:space-y-8')}>
+                                {!editingUser && <p className="md:hidden text-sm text-slate-500">บันทึกผู้ใช้ก่อน แล้วจึงกำหนดปีที่เข้าได้</p>}
                             {editingUser && editingUser.role !== 'SUPER_ADMIN' && (
                                 <UserYearsEditor
                                     userId={editingUser.id}
@@ -725,6 +739,7 @@ export default function UsersPage() {
                                 </button>
                             )}
 
+                            </div>
                             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-6">
                                 <button type="button" onClick={() => setShowModal(false)} className="py-3.5 sm:py-4 text-sm font-bold text-slate-500 hover:bg-slate-50 rounded-2xl transition-all order-2 sm:order-1">ยกเลิก</button>
                                 <button
