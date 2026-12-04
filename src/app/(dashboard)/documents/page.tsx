@@ -1131,9 +1131,9 @@ function DocumentsPageContent() {
                                             className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50 outline-none focus:border-blue-400 focus:bg-white transition-colors" />
                                     </div>
 
-                                    <div className="pt-4 text-right">
+                                    <div className="pt-4 md:text-right">
                                         <button onClick={handleNextStep1}
-                                            className="inline-flex items-center gap-2 bg-blue-600 text-white text-sm font-semibold px-6 py-3 rounded-xl hover:bg-blue-700 shadow-sm shadow-blue-200 transition-all">
+                                            className="w-full md:w-auto justify-center inline-flex items-center gap-2 bg-blue-600 text-white text-sm font-semibold px-6 py-3 rounded-xl hover:bg-blue-700 shadow-sm shadow-blue-200 transition-all">
                                             เลือกลำดับถัดไป <ArrowRight className="w-4 h-4" />
                                         </button>
                                     </div>
