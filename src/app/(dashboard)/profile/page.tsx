@@ -126,6 +126,17 @@ export default function ProfilePage() {
 
             {/* Profile Card */}
             <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden">
+                {/* Phone header (matches the approved redesign) */}
+                <div className="m2 md:hidden" style={{ padding: 16 }}>
+                    <div className="stack" style={{ alignItems: 'center', textAlign: 'center', gap: 6 }}>
+                        <span className="avatar" style={{ width: 68, height: 68, fontSize: 24 }}>{(profileData.name || user?.name || '?').trim().charAt(0)}</span>
+                        <div className="h2">{profileData.name || user?.name || 'ผู้ใช้งาน'}</div>
+                        <div className="xs t3">@{user?.username || 'user'} · {roleConfig.label}</div>
+                        {(!profileData.email || !profileData.phoneNumber || !profileData.facebook) && <span className="badge warn">กรุณากรอกข้อมูลให้ครบถ้วน</span>}
+                    </div>
+                    <button type="button" onClick={() => setIsEditing(!isEditing)} className={isEditing ? 'btn bad' : 'btn'} style={{ marginTop: 12, width: '100%' }}>{isEditing ? 'ยกเลิกการแก้ไข' : 'แก้ไขข้อมูลส่วนตัว'}</button>
+                </div>
+                <div className="hidden md:block">
                 {/* Profile Header */}
                 <div className="bg-gradient-to-br from-slate-800 to-slate-900 px-8 py-8 relative overflow-hidden">
                     <div className="absolute -top-16 -right-16 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl" />
@@ -161,6 +172,8 @@ export default function ProfilePage() {
                             {isEditing ? "ยกเลิกการแก้ไข" : "แก้ไขข้อมูลส่วนตัว"}
                         </button>
                     </div>
+                </div>
+
                 </div>
 
                 {/* Profile Info Form / View */}
