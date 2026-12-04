@@ -143,8 +143,8 @@ body {
 }
 /* Phones: 16px form text stops iOS zooming on focus; tap targets stay >= 44px; wide content scrolls inside itself */
 @media (max-width: 767px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select { min-height: 44px; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select:not(.compact-select), textarea { font-size: 16px; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select:not(.compact-select) { min-height: 44px; }
   .table-scroll, main table { max-width: 100%; }
   html, body { overflow-x: hidden; }
 }

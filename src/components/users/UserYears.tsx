@@ -42,7 +42,7 @@ export function UserYearsEditor({ userId, years, allYears, currentYear, onChange
                     const isCurrent = y === currentYear;
                     return (
                         <div key={y} className={cn("flex items-center gap-3 px-3 py-2.5 rounded-xl border bg-white", row ? "border-blue-200/60" : "border-slate-100")}>
-                            <label className="flex items-center gap-2.5 flex-1 cursor-pointer">
+                            <label className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-0.5">
                                 <input
                                     type="checkbox"
                                     checked={!!row}
@@ -55,15 +55,15 @@ export function UserYearsEditor({ userId, years, allYears, currentYear, onChange
                                     }}
                                     className="accent-blue-600 w-4 h-4"
                                 />
-                                <span className={cn("text-sm font-bold", row ? "text-slate-800" : "text-slate-400")}>พ.ศ. {y}</span>
+                                <span className={cn("whitespace-nowrap text-sm font-bold", row ? "text-slate-800" : "text-slate-400")}>พ.ศ. {y}</span>
                                 {isCurrent && <span className="text-[10px] font-bold text-blue-500">(ปีที่กำลังแก้ไข)</span>}
-                                {row?.department && <span className="text-[11px] text-slate-400 truncate">· {row.department}</span>}
+                                {row?.department && <span className="basis-full truncate pl-[26px] text-[11px] text-slate-400 sm:basis-auto sm:pl-0">{row.department}</span>}
                             </label>
                             {busy === y ? <Loader2 className="w-4 h-4 animate-spin text-slate-400" /> : row && (
                                 <select
                                     value={row.access}
                                     onChange={e => run(y, () => setUserYear(userId, y, e.target.value as "edit" | "view"))}
-                                    className={cn("text-xs font-bold rounded-lg border px-2 py-1", row.access === "view" ? "bg-amber-50 border-amber-200 text-amber-700" : "bg-emerald-50 border-emerald-200 text-emerald-700")}
+                                    className={cn("compact-select shrink-0 text-xs font-bold rounded-lg border px-2 py-1", row.access === "view" ? "bg-amber-50 border-amber-200 text-amber-700" : "bg-emerald-50 border-emerald-200 text-emerald-700")}
                                 >
                                     <option value="edit">แก้ไขได้</option>
                                     <option value="view">ดูอย่างเดียว</option>
