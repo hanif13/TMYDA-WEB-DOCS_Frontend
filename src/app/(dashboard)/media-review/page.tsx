@@ -47,16 +47,16 @@ export default function MediaReviewPage() {
                     <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2"><Megaphone className="w-6 h-6 text-blue-600" />ตรวจงานสื่อประชาสัมพันธ์</h1>
                     <p className="text-sm text-slate-500 mt-1">ส่งตรวจเนื้อหา รูปแบบ และวันเวลาลงสื่อ — ระบบแจ้งเตือนถ้าช่วงเวลาชนกับงานอื่นในช่องทางเดียวกัน</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 w-full md:w-auto [&>*]:flex-1 md:[&>*]:flex-none [&>*]:justify-center">
                     <Link href="/media-review/calendar" className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"><CalendarDays className="w-4 h-4" />ปฏิทินโพสต์</Link>
                     {submitter && (
                         <button onClick={() => setEditing("new")} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"><Plus className="w-4 h-4" />ส่งตรวจงานใหม่</button>
                     )}
                 </div>
             </div>
-            <div className="flex gap-1 bg-slate-100 rounded-xl p-1 w-fit">
+            <div className="flex gap-1 bg-slate-200 md:bg-slate-100 rounded-xl p-1 w-full md:w-fit">
                 {tabs.map(t => (
-                    <button key={t.id} onClick={() => setTab(t.id)} className={`px-4 py-2 rounded-lg text-sm font-semibold ${tab === t.id ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
+                    <button key={t.id} onClick={() => setTab(t.id)} className={`flex-1 md:flex-none px-4 py-2.5 md:py-2 rounded-lg text-sm font-semibold ${tab === t.id ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
                         {t.label}
                     </button>
                 ))}

@@ -2,6 +2,8 @@
 // Shared UI for the "จัดการเว็บไซต์หลัก" pages
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AlertCircle, CheckCircle2, ExternalLink, ImagePlus, Loader2, Trash2, X } from "lucide-react";
 import { uploadImages } from "@/lib/api";
 
@@ -54,13 +56,34 @@ export function useToast() {
     return { show, node };
 }
 
+const WEBSITE_NAV: [string, string][] = [["/website/home", "หน้าแรก"], ["/website/about", "เกี่ยวกับองค์กร"], ["/website/pages", "บริจาค & นโยบาย"], ["/website/news", "ข่าวและเนื้อหา"], ["/website/announcements", "คำประกาศ"], ["/website/webboard", "เว็บบอร์ด"]];
+
+/** Phones: one strip to hop between the website pages (the drawer is otherwise the only way) */
+const MEMBER_NAV: [string, string][] = [["/members", "ข้อมูลสมาชิก"], ["/website/members", "บัญชีเว็บ"], ["/website/mailings", "ส่งอีเมล"], ["/website/email-templates", "อีเมลอัตโนมัติ"]];
+
+export function WebsiteNav() {
+    const pathname = usePathname();
+    const memberGroup = MEMBER_NAV.some(([h]) => h === pathname) && pathname !== "/members";
+    const items = memberGroup ? MEMBER_NAV : WEBSITE_NAV;
+    return (
+        <nav aria-label={memberGroup ? "กลุ่มงานสมาชิก" : "จัดการเว็บไซต์"} className="md:hidden -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" style={{ scrollbarWidth: "none" }}>
+            {items.map(([href, label]) => (
+                <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
+                    className={`flex h-9 flex-none items-center rounded-full border px-4 text-[13px] ${pathname === href ? "border-blue-600 bg-blue-600 font-semibold text-white" : "border-slate-200 bg-white text-slate-600"}`}>{label}</Link>
+            ))}
+        </nav>
+    );
+}
+
 export function PageHeader({ icon: Icon, title, subtitle, previewPath, children }: {
     icon: React.ElementType; title: string; subtitle: string; previewPath?: string; children?: React.ReactNode;
 }) {
     return (
+        <div className="space-y-3">
+        <WebsiteNav />
         <div className="flex items-start justify-between flex-wrap gap-4">
             <div className="flex items-center gap-3">
-                <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-900/20">
+                <div className="hidden md:flex h-11 w-11 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-900/20">
                     <Icon className="w-5 h-5 text-white" />
                 </div>
                 <div>
@@ -79,6 +102,7 @@ export function PageHeader({ icon: Icon, title, subtitle, previewPath, children 
                 {children}
             </div>
         </div>
+        </div>
     );
 }
 
@@ -89,8 +113,8 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         return () => window.removeEventListener("keydown", onKey);
     }, [onClose]);
     return (
-        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
-            <div role="dialog" aria-modal="true" aria-label={title} className={`bg-white rounded-2xl shadow-2xl w-full ${wide ? "max-w-3xl" : "max-w-lg"} my-auto`} onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/70 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
+            <div role="dialog" aria-modal="true" aria-label={title} className={`bg-white rounded-t-2xl rounded-b-none sm:rounded-b-2xl shadow-2xl w-full ${wide ? "max-w-3xl" : "max-w-lg"} sm:my-auto`} onClick={e => e.stopPropagation()}>
                 <div className="flex items-center justify-between px-6 py-4 border-b">
                     <h2 className="text-base font-bold text-slate-800">{title}</h2>
                     <button onClick={onClose} aria-label="ปิด" className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><X className="w-4 h-4" /></button>

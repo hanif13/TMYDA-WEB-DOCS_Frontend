@@ -173,6 +173,11 @@ export default function MembersPage() {
         <div className="p-6 max-w-7xl mx-auto space-y-8">
             {/* Phone view (matches the approved redesign) */}
             <div className="m2 md:hidden">
+                <div className="chips">
+                    {[["/members", "ข้อมูลสมาชิก"], ["/website/members", "บัญชีเว็บ"], ["/website/mailings", "ส่งอีเมล"], ["/website/email-templates", "อีเมลอัตโนมัติ"]].map(([href, label]) => (
+                        <a key={href} href={href} className={cn('chip', href === '/members' && 'on')}>{label}</a>
+                    ))}
+                </div>
                 <div className="stack" style={{ gap: 2 }}>
                     <div className="h1" style={{ fontSize: 22 }}>ข้อมูลสมาชิก</div>
                     <div className="sm t3">จัดการข้อมูลผู้สมัครสมาชิกจากฟอร์มสาธารณะ</div>

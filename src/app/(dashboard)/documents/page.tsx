@@ -1055,13 +1055,13 @@ function DocumentsPageContent() {
                 </div>
 
                 {/* Tab Switcher */}
-                <div className="flex bg-slate-100 p-1 rounded-xl w-fit self-start md:self-center">
+                <div className="flex bg-slate-200 p-1 rounded-xl w-full md:w-fit md:bg-slate-100 self-start md:self-center">
                     {(Object.keys(tabLabels) as Tab[]).map((t) => (
                         <button
                             key={t}
                             onClick={() => handleTabChange(t)}
                             className={cn(
-                                "px-6 py-2 text-xs font-bold rounded-lg transition-all duration-200",
+                                "flex-1 md:flex-none px-4 md:px-6 py-2.5 md:py-2 text-[13px] md:text-xs font-bold rounded-lg transition-all duration-200",
                                 tab === t 
                                     ? "bg-white text-blue-600 shadow-sm" 
                                     : "text-slate-500 hover:text-slate-700 hover:bg-white/50"
@@ -1076,7 +1076,7 @@ function DocumentsPageContent() {
                 {tab === "request" && (
                     <div className="bg-white rounded-2xl border border-slate-100 p-6 md:p-8">
                         {/* Stepper Header */}
-                        <div className="flex items-start mb-8 max-w-2xl mx-auto">
+                        <div className="flex items-start mb-5 md:mb-8 max-w-2xl mx-auto [&_span]:text-[11px] md:[&_span]:text-xs">
                             <div className={cn("flex-1 flex flex-col items-center gap-2", step >= 1 ? "text-blue-600" : "text-slate-400")}>
                                 <div className={cn("w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold", step >= 1 ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400")}>1</div>
                                 <span className="text-xs font-semibold text-center">ข้อมูลผู้ขอ</span>
