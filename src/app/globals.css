@@ -201,7 +201,9 @@ body {
 }
 
 /* ───── Phone design (from the approved draft): scoped to .m2 blocks that only show below md ───── */
-.m2{--m-card:#fff;--m-line:#e2e8f0;--m-tx:#0f172a;--m-tx2:#475569;--m-tx3:#64748b;--m-pri:#2563eb;--m-pril:#dbeafe;--m-ok:#15803d;--m-okb:#dcfce7;--m-warn:#b45309;--m-warnb:#fef3c7;--m-bad:#b91c1c;--m-badb:#fee2e2;display:flex;flex-direction:column;gap:14px;color:#0f172a;font-size:15px;line-height:1.5}
+.m2{--m-card:#fff;--m-line:#e2e8f0;--m-tx:#0f172a;--m-tx2:#475569;--m-tx3:#64748b;--m-pri:#2563eb;--m-pril:#dbeafe;--m-ok:#15803d;--m-okb:#dcfce7;--m-warn:#b45309;--m-warnb:#fef3c7;--m-bad:#b91c1c;--m-badb:#fee2e2;color:#0f172a;font-size:15px;line-height:1.5}
+/* layout only on phones: this rule is outside Tailwind layers, so on wider screens it must not override md:hidden */
+@media (max-width: 767px) { .m2{display:flex;flex-direction:column;gap:14px} }
 .m2 *{margin:0}
 .m2 a{color:inherit;text-decoration:none}
 .m2 .i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
