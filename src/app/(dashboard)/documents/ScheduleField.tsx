@@ -125,7 +125,7 @@ export default function ScheduleField({ value, onChange, disabled, label = "ก�
                     <button type="button" onClick={() => {
                         const last = days[days.length - 1];
                         save([...days, { date: nextDate(last?.date ?? ""), rows: [blankScheduleRow()] }]);
-                    }} className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-700">
+                    }} className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-bold text-blue-600 hover:text-blue-700">
                         <CalendarDays className="h-3.5 w-3.5" /> เพิ่มวัน
                     </button>
                 )}
@@ -137,9 +137,9 @@ export default function ScheduleField({ value, onChange, disabled, label = "ก�
                         <span className="rounded-lg bg-blue-600 px-2 py-0.5 text-xs font-black text-white">วันที่ {di + 1}</span>
                         <input type="date" value={day.date} disabled={disabled} aria-label={`วันที่ของวันที่ ${di + 1}`}
                             onChange={e => setDay(di, { ...day, date: e.target.value })}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-400" />
-                        <span className="text-[11px] text-slate-400">(ไม่ระบุวันที่ก็ได้)</span>
-                        <span className="flex-1" />
+                            className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-400 sm:flex-none" />
+                        <span className="hidden sm:inline text-[11px] text-slate-400">(ไม่ระบุวันที่ก็ได้)</span>
+                        <span className="hidden sm:block flex-1" />
                         {!disabled && days.length > 1 && (
                             <button type="button" onClick={() => save(days.filter((_, i) => i !== di))}
                                 className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-rose-500 hover:bg-rose-50">
@@ -148,23 +148,23 @@ export default function ScheduleField({ value, onChange, disabled, label = "ก�
                         )}
                     </div>
 
-                    <div className="space-y-2.5 p-3 sm:p-4">
+                    <div className="space-y-2 p-2.5 sm:p-4">
                         {day.rows.map((r, ri) => {
                             const prevEnd = ri > 0 ? day.rows[ri - 1].end : undefined;
                             return (
-                                <div key={ri} className="rounded-xl border border-slate-100 bg-white p-3 md:flex md:items-end md:gap-2 md:p-2.5">
-                                    <div className="mb-2.5 md:mb-0 md:shrink-0">
-                                        <span className="mb-1.5 block text-[10px] font-black uppercase text-slate-400">เวลา</span>
-                                        <span className="flex items-center gap-1.5 pb-3 md:pb-0">
+                                <div key={ri} className="sched-compact rounded-xl border border-slate-100 bg-white p-2.5 md:flex md:items-end md:gap-2">
+                                    <div className="mb-2 md:mb-0 md:shrink-0">
+                                        <span className="mb-1.5 hidden md:block text-[10px] font-black uppercase text-slate-400">เวลา</span>
+                                        <span className="flex items-center gap-1.5 pb-2 md:pb-0">
                                             <TimeInput label="เวลาเริ่ม" value={r.start} min={prevEnd} disabled={disabled} onChange={t => setRow(di, ri, { start: t })} />
                                             <span className="text-slate-400">–</span>
                                             <TimeInput label="เวลาสิ้นสุด" value={r.end} min={r.start} disabled={disabled} onChange={t => setRow(di, ri, { end: t })} />
                                         </span>
                                     </div>
-                                    <div className="grid flex-1 grid-cols-1 gap-2.5 md:grid-cols-[1.6fr_1fr_1fr] md:gap-2">
+                                    <div className="grid flex-1 grid-cols-2 gap-2 md:grid-cols-[1.6fr_1fr_1fr]">
                                         {([["activity", "กิจกรรม"], ["speaker", "วิทยากร (ถ้ามี)"], ["note", "หมายเหตุ"]] as const).map(([k, l]) => (
-                                            <div key={k} className="min-w-0">
-                                                <label className="mb-1.5 block text-[10px] font-black uppercase text-slate-400">{l}</label>
+                                            <div key={k} className={cn("min-w-0", k === "activity" && "col-span-2 md:col-span-1")}>
+                                                <label className="mb-1.5 hidden md:block text-[10px] font-black uppercase text-slate-400">{l}</label>
                                                 <input type="text" value={r[k]} disabled={disabled} placeholder={l}
                                                     onChange={e => setRow(di, ri, { [k]: e.target.value })}
                                                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 disabled:opacity-50" />
@@ -173,7 +173,7 @@ export default function ScheduleField({ value, onChange, disabled, label = "ก�
                                     </div>
                                     {!disabled && day.rows.length > 1 && (
                                         <button type="button" aria-label="ลบแถว" onClick={() => setDay(di, { ...day, rows: day.rows.filter((_, i) => i !== ri) })}
-                                            className="mt-2 rounded-lg p-2 text-rose-500 hover:bg-rose-50 md:mt-0 md:shrink-0">
+                                            className="mt-1 rounded-lg p-2 text-rose-500 hover:bg-rose-50 md:mt-0 md:shrink-0">
                                             <Trash2 className="h-4 w-4" />
                                         </button>
                                     )}

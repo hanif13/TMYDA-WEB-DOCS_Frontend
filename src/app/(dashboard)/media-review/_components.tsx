@@ -11,7 +11,6 @@ import {
     type MediaChannelGroup, type MediaClash, type MediaInput, type MediaPost, type MediaStatus,
 } from "@/lib/api";
 import { hasPermission } from "@/config/permissions";
-import { PUBLIC_SITE_URL } from "../website/_shared";
 
 // ─── Channels: the organisation's official pages (one list for every system) ──
 let channelCache: Promise<MediaChannelGroup[]> | null = null;
@@ -37,23 +36,23 @@ export function ChannelPicker({ value, onChange }: { value: string[]; onChange: 
                 const ids = g.channels.map(c => c.id);
                 const all = ids.every(id => value.includes(id));
                 return (
-                    <div key={g.page} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 p-2">
-                        <span className="flex items-center gap-2 min-w-[140px] text-sm font-bold text-slate-700">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            {g.logoUrl && <img src={g.logoUrl.startsWith("/") ? `${PUBLIC_SITE_URL}${g.logoUrl}` : g.logoUrl} alt="" className="w-6 h-6 rounded-full object-contain bg-white border border-slate-100" />}
-                            {g.page}
-                        </span>
-                        {g.channels.map(c => {
-                            const on = value.includes(c.id);
-                            return (
-                                <button key={c.id} type="button" aria-pressed={on} title={c.handle} onClick={() => onChange(on ? value.filter(x => x !== c.id) : [...value, c.id])}
-                                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${on ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200 hover:border-blue-300"}`}>{c.platform}</button>
-                            );
-                        })}
-                        {ids.length > 1 && (
-                            <button type="button" onClick={() => onChange(all ? value.filter(v => !ids.includes(v)) : Array.from(new Set([...value, ...ids])))}
-                                className="ml-auto text-[11px] font-semibold text-blue-600 hover:underline">{all ? "ไม่เลือกทั้งเพจ" : "ทั้งเพจ"}</button>
-                        )}
+                    <div key={g.page} className="rounded-xl border border-slate-200 p-2.5">
+                        <div className="mb-2 flex items-center gap-2">
+                            <span className="min-w-0 flex-1 truncate text-sm font-bold text-slate-700">{g.page}</span>
+                            {ids.length > 1 && (
+                                <button type="button" onClick={() => onChange(all ? value.filter(v => !ids.includes(v)) : Array.from(new Set([...value, ...ids])))}
+                                    className="shrink-0 text-[11px] font-semibold text-blue-600 hover:underline">{all ? "ไม่เลือกทั้งเพจ" : "ทั้งเพจ"}</button>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                            {g.channels.map(c => {
+                                const on = value.includes(c.id);
+                                return (
+                                    <button key={c.id} type="button" aria-pressed={on} title={c.handle} onClick={() => onChange(on ? value.filter(x => x !== c.id) : [...value, c.id])}
+                                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${on ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200 hover:border-blue-300"}`}>{c.platform}</button>
+                                );
+                            })}
+                        </div>
                     </div>
                 );
             })}
@@ -184,7 +183,7 @@ export function PostForm({ post, departments, onClose, onSaved, initialAt }: { p
                     </div>
                     <label className="block">
                         <span className="text-xs font-semibold text-slate-600">วันเวลาที่ต้องการลง *</span>
-                        <input type="datetime-local" value={f.publishAt} onChange={e => set("publishAt", e.target.value)} className="mt-1 w-full sm:w-64 rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+                        <input type="datetime-local" value={f.publishAt} onChange={e => set("publishAt", e.target.value)} className="mt-1 block w-full min-w-0 max-w-full sm:w-64 rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
                     </label>
                     <ClashList clashes={clash.clashes} windowMinutes={clash.windowMinutes} />
                     <label className="block">
@@ -292,7 +291,7 @@ export function PostDetail({ post, me, reviewer, onClose, onEdit, onChanged }: {
                     {reviewer && post.status === "pending" && mode === "view" && (
                         <label className="block">
                             <span className="text-xs font-semibold text-slate-600">วันเวลาลง (ผู้ตรวจปรับได้)</span>
-                            <input type="datetime-local" value={publishAt} onChange={e => setPublishAt(e.target.value)} className="mt-1 w-full sm:w-64 rounded-xl border border-slate-200 px-3 py-2" />
+                            <input type="datetime-local" value={publishAt} onChange={e => setPublishAt(e.target.value)} className="mt-1 block w-full min-w-0 max-w-full sm:w-64 rounded-xl border border-slate-200 px-3 py-2" />
                         </label>
                     )}
                     {mode === "delete" && (

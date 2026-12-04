@@ -225,8 +225,8 @@ export default function DocumentFlowPage() {
                                                 {isTransfer
                                                     ? <span className="flex-1 text-sm font-bold text-slate-700">โอนเงินและแนบสลิป <span className="font-normal text-slate-400">(ขั้นสุดท้ายเสมอ ไม่มีช่องลงนาม)</span></span>
                                                     : <input value={st.title} aria-label="หัวข้อช่องลงนามใน PDF" onChange={e => setStep(type, i, { title: e.target.value })}
-                                                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-blue-400" />}
-                                                <div className="flex items-center gap-0.5">
+                                                        className="order-3 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-blue-400 sm:order-none sm:w-auto sm:flex-1" />}
+                                                <div className="ml-auto flex items-center gap-0.5 sm:ml-0">
                                                     <button type="button" onClick={() => move(type, i, -1)} disabled={i === 0 || isTransfer} aria-label="เลื่อนขึ้น" className="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-slate-700 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
                                                     <button type="button" onClick={() => move(type, i, 1)} disabled={i === conf.steps.length - 1 || isTransfer} aria-label="เลื่อนลง" className="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-slate-700 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
                                                     <button type="button" onClick={() => setSteps(type, conf.steps.filter((_, k) => k !== i))} disabled={conf.steps.length <= 1} aria-label="ลบขั้นนี้" className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
@@ -243,7 +243,7 @@ export default function DocumentFlowPage() {
                                                                 if (v === "positions") setStep(type, i, { by: "positions", key: isTransfer ? "transfer" : st.by === "positions" ? st.key : newKey(), role: undefined });
                                                                 else { const role = v.slice(5); setStep(type, i, { by: "role", role, key: isTransfer ? "transfer" : role, positions: [] }); }
                                                             }}
-                                                            className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold">
+                                                            className="w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold sm:w-auto">
                                                             <option value="positions">ตำแหน่งที่เลือก</option>
                                                             {data.roles.filter(r => isTransfer ? r.role === "transfer" : r.role !== "transfer")
                                                                 .filter(r => r.role === st.role || isTransfer || !conf.steps.some(x => x.by === "role" && x.role === r.role))

@@ -1274,7 +1274,7 @@ function DocumentsPageContent() {
                                                                     </div>
                                                                     {!f.readonly && (
                                                                         <button type="button" onClick={() => setField(f.key, JSON.stringify([...list, ""]))}
-                                                                            className="text-blue-600 hover:text-blue-700 text-xs font-bold flex items-center gap-1">
+                                                                            className="shrink-0 whitespace-nowrap text-blue-600 hover:text-blue-700 text-xs font-bold flex items-center gap-1">
                                                                             <Plus className="w-3 h-3" /> เพิ่มรายการ
                                                                         </button>
                                                                     )}
@@ -1320,14 +1320,14 @@ function DocumentsPageContent() {
                                                                     </div>
                                                                     {!f.readonly && (
                                                                         <button type="button" onClick={() => setField(f.key, JSON.stringify([...list, { title: "", amount: "", ...(f.unitColumn ? { unit: "คน" } : {}) }]))}
-                                                                            className="text-blue-600 hover:text-blue-700 text-xs font-bold flex items-center gap-1">
+                                                                            className="shrink-0 whitespace-nowrap text-blue-600 hover:text-blue-700 text-xs font-bold flex items-center gap-1">
                                                                             <Plus className="w-3 h-3" /> เพิ่มรายการ
                                                                         </button>
                                                                     )}
                                                                 </div>
                                                                 <div className="space-y-2">
                                                                     {list.map((item: any, idx: number) => (
-                                                                        <div key={idx} className="flex gap-2 items-center bg-white p-2 rounded-xl border border-slate-100 shadow-sm">
+                                                                        <div key={idx} className="flex flex-wrap sm:flex-nowrap gap-2 items-center bg-white p-2 rounded-xl border border-slate-100 shadow-sm">
                                                                             <input type="text" value={item.title}
                                                                                 disabled={f.readonly}
                                                                                 onChange={e => {
@@ -1336,8 +1336,8 @@ function DocumentsPageContent() {
                                                                                     setField(f.key, JSON.stringify(newList));
                                                                                 }}
                                                                                 placeholder={f.placeholder || "รายการ..."}
-                                                                                className="flex-1 border-none bg-transparent outline-none text-sm px-2 disabled:opacity-50" />
-                                                                            <div className="w-px h-6 bg-slate-100" />
+                                                                                className="basis-full sm:basis-auto min-w-0 sm:flex-1 border-none bg-transparent outline-none text-sm px-2 disabled:opacity-50" />
+                                                                            <div className="hidden sm:block w-px h-6 bg-slate-100" />
                                                                             <input type="number" value={item.amount}
                                                                                 disabled={f.readonly}
                                                                                 onChange={e => {
@@ -1346,7 +1346,7 @@ function DocumentsPageContent() {
                                                                                     setField(f.key, JSON.stringify(newList));
                                                                                 }}
                                                                                 placeholder="0"
-                                                                                className="w-24 border-none bg-transparent outline-none text-sm text-right px-2 font-bold text-blue-600 disabled:opacity-50" />
+                                                                                className="min-w-0 flex-1 sm:flex-none sm:w-24 border-none bg-transparent outline-none text-sm text-right px-2 font-bold text-blue-600 disabled:opacity-50" />
                                                                             {f.unitColumn && (
                                                                                 <input type="text" value={item.unit ?? ""} aria-label="หน่วยนับ"
                                                                                     disabled={f.readonly}
@@ -1356,13 +1356,13 @@ function DocumentsPageContent() {
                                                                                         setField(f.key, JSON.stringify(newList));
                                                                                     }}
                                                                                     placeholder="หน่วย"
-                                                                                    className="w-20 border border-slate-100 rounded-lg bg-slate-50 outline-none text-sm text-center px-2 py-1 disabled:opacity-50" />
+                                                                                    className="w-20 shrink-0 border border-slate-100 rounded-lg bg-slate-50 outline-none text-sm text-center px-2 py-1 disabled:opacity-50" />
                                                                             )}
                                                                             {!f.readonly && list.length > 1 && (
                                                                                 <button type="button" onClick={() => {
                                                                                     const newList = list.filter((_: any, i: number) => i !== idx);
                                                                                     setField(f.key, JSON.stringify(newList));
-                                                                                }} className="p-1.5 text-rose-400 hover:text-rose-600">
+                                                                                }} className="shrink-0 p-1.5 text-rose-400 hover:text-rose-600">
                                                                                     <Trash2 className="w-3.5 h-3.5" />
                                                                                 </button>
                                                                             )}
@@ -1548,7 +1548,7 @@ function DocumentsPageContent() {
                                                                             f.columns?.forEach(c => newItem[c.id] = "");
                                                                             setField(f.key, JSON.stringify([...list, newItem]))
                                                                         }}
-                                                                            className="text-blue-600 hover:text-blue-700 text-xs font-bold flex items-center gap-1">
+                                                                            className="shrink-0 whitespace-nowrap text-blue-600 hover:text-blue-700 text-xs font-bold flex items-center gap-1">
                                                                             <Plus className="w-3 h-3" /> เพิ่มรายการ
                                                                         </button>
                                                                     )}

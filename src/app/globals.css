@@ -289,3 +289,17 @@ body {
   .fixed.inset-0.flex > :first-child :is(.space-y-8) > :not(:last-child) { margin-bottom: 1rem; }
   .fixed.inset-0.flex > :first-child button[type="submit"], .fixed.inset-0.flex > :first-child form button:is([class*="bg-blue-600"], [class*="bg-slate-900"]) { min-height: 46px; border-radius: 12px; }
 }
+
+/* iOS gives date/time inputs a wide intrinsic size that pushes them past their card */
+@media (max-width: 767px) {
+  input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] {
+    min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left;
+  }
+  input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
+}
+
+/* Phones: schedule rows (กำหนดการ) use slimmer fields so one time slot fits in a short card */
+@media (max-width: 767px) {
+  main .sched-compact input { min-height: 38px !important; padding-top: 6px; padding-bottom: 6px; border-radius: 10px; }
+}

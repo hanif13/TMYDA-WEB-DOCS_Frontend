@@ -569,7 +569,7 @@ export default function IncomeExpensePage() {
                 <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
                     {/* Filters */}
                     <div className="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-50">
-                        <div className="relative flex-1 min-w-[200px] max-w-xs">
+                        <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[200px] sm:max-w-xs">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                             <input
                                 value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
@@ -577,11 +577,11 @@ export default function IncomeExpensePage() {
                                 className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl outline-none bg-slate-50 focus:border-blue-400 transition-all"
                             />
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Filter className="w-4 h-4 text-slate-400" />
+                        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                            <Filter className="hidden sm:block w-4 h-4 text-slate-400" />
                             <div className="relative">
                                 <select value={filterType} onChange={e => setFilterType(e.target.value)}
-                                    className="text-sm border border-slate-200 rounded-xl px-3 py-2 pr-8 outline-none bg-white text-slate-600 appearance-none">
+                                    className="w-full sm:w-auto min-w-0 text-sm border border-slate-200 rounded-xl px-3 py-2 pr-8 outline-none bg-white text-slate-600 appearance-none">
                                     <option value="all">ทุกประเภท</option>
                                     <option value="รายรับ">รายรับ</option>
                                     <option value="รายจ่าย">รายจ่าย</option>
@@ -591,7 +591,7 @@ export default function IncomeExpensePage() {
                             </div>
                             <div className="relative">
                                 <select value={filterDept} onChange={e => setFilterDept(e.target.value)}
-                                    className="text-sm border border-slate-200 rounded-xl px-3 py-2 pr-8 outline-none bg-white text-slate-600 appearance-none">
+                                    className="w-full sm:w-auto min-w-0 text-sm border border-slate-200 rounded-xl px-3 py-2 pr-8 outline-none bg-white text-slate-600 appearance-none">
                                     <option value="all">ทุกหน่วยงาน</option>
                                     {dbDepartments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
                                 </select>
@@ -599,7 +599,7 @@ export default function IncomeExpensePage() {
                             </div>
                             <div className="relative">
                                 <select value={filterProject} onChange={e => setFilterProject(e.target.value)}
-                                    className="text-sm border border-slate-200 rounded-xl px-3 py-2 pr-8 outline-none bg-white text-slate-600 appearance-none">
+                                    className="w-full sm:w-auto min-w-0 text-sm border border-slate-200 rounded-xl px-3 py-2 pr-8 outline-none bg-white text-slate-600 appearance-none">
                                     <option value="all">ทุกโครงการ</option>
                                     {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                                 </select>
@@ -609,8 +609,26 @@ export default function IncomeExpensePage() {
                         <span className="text-xs text-slate-400 ml-auto">{filteredTx.length} รายการ</span>
                     </div>
 
+                    {/* Phone: name + amount only, tap for the full detail */}
+                    <div className="md:hidden divide-y divide-slate-100">
+                        {filteredTx.map(tx => {
+                            const cfg = txConfig[tx.type];
+                            return (
+                                <button key={tx.id} type="button" onClick={() => setShowDetailTx(tx)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-slate-50">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-semibold text-slate-800">{tx.description}</p>
+                                        <p className="mt-0.5 text-[11px] text-slate-400">{tx.date}</p>
+                                    </div>
+                                    <span className={cn("shrink-0 text-sm font-bold", cfg.color)}>{cfg.sign}฿{tx.amount.toLocaleString()}</span>
+                                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
+                                </button>
+                            );
+                        })}
+                        {filteredTx.length === 0 && <p className="py-10 text-center text-sm text-slate-400">ไม่พบรายการตามเงื่อนไข</p>}
+                    </div>
+
                     {/* Table */}
-                    <div className="overflow-x-auto">
+                    <div className="hidden md:block overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="border-b border-slate-100 bg-slate-50/50">

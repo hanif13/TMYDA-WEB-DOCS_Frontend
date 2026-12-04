@@ -676,9 +676,24 @@ export default function AnnualProjectsPage() {
                             {plans.map(p => <button type="button" key={p.id} className={cn('chip', (selectedPlanId === p.id || (!selectedPlanId && plans[0]?.id === p.id)) && 'on')} onClick={() => setSelectedPlanId(p.id)}>ปี {p.thaiYear}</button>)}
                         </div>
                         <div className="card stack" style={{ gap: 6 }}>
-                            <div className="sec"><span className="sm t2">โครงการ {stats.total} · ตามแผน {stats.plannedProjectsCount} · นอกแผน {stats.unplannedCount}</span><b className="num">{stats.usedPercent}%</b></div>
-                            <div className="bar2"><i style={{ width: `${stats.usedPercent}%` }} /></div>
-                            <div className="xs t3">ใช้งบ {stats.usedPercent}% · กำลังทำ {stats.inProgress} · รอสรุปผล {stats.waitingSummary ?? 0} · เสร็จ {stats.completed} · ยังไม่เริ่ม {stats.planned}</div>
+                            <div className="sec"><span className="sm t2">งบประมาณที่ใช้ไป</span><span className={cn('badge', stats.usedPercent > 85 ? 'bad' : 'gray')}>ใช้ไป {stats.usedPercent}%</span></div>
+                            <div><b className="num" style={{ fontSize: 22 }}>฿{(plan?.totalUsed ?? 0).toLocaleString()}</b> <span className="sm t3">/ ฿{(plan?.totalBudget ?? 0).toLocaleString()}</span></div>
+                            <div className="bar2"><i style={{ width: `${Math.min(stats.usedPercent, 100)}%` }} /></div>
+                            <div className="xs t3">งบตามแผน ฿{(stats.plannedBudgetSum ?? 0).toLocaleString()} · คงเหลือ ฿{Math.max((plan?.totalBudget ?? 0) - (plan?.totalUsed ?? 0), 0).toLocaleString()}</div>
+                        </div>
+                        {!isViewer && (
+                            <>
+                                <button type="button" className="btn" onClick={() => openAddProjectModal()}><Plus className="i m" />เพิ่มโครงการ</button>
+                                <div className="hs">
+                                    <input id="annual-csv-mobile" type="file" accept=".csv" className="hidden" onChange={handleCsvUpload} />
+                                    <label htmlFor="annual-csv-mobile" className="btn ghost sm grow" style={{ cursor: 'pointer' }}><UploadCloud className="i s" />นำเข้า CSV</label>
+                                </div>
+                            </>
+                        )}
+                        <div className="card stack" style={{ gap: 6 }}>
+                            <div className="sec"><span className="sm t2">โครงการ {stats.total} · ตามแผน {stats.plannedProjectsCount} · นอกแผน {stats.unplannedCount}</span><b className="num">{stats.total ? Math.round(stats.completed / stats.total * 100) : 0}%</b></div>
+                            <div className="bar2"><i style={{ width: `${stats.total ? Math.round(stats.completed / stats.total * 100) : 0}%` }} /></div>
+                            <div className="xs t3">เสร็จแล้ว {stats.completed}/{stats.total} · กำลังทำ {stats.inProgress} · รอสรุปผล {stats.waitingSummary ?? 0} · ยังไม่เริ่ม {stats.planned}</div>
                         </div>
                         <div className="chips">
                             {([['all', 'ทั้งหมด'], ['planned', 'ยังไม่เริ่ม'], ['in_progress', 'กำลังทำ'], ['waiting_summary', 'รอสรุปผล'], ['completed', 'เสร็จ']] as const).map(([v, label]) => (
@@ -709,13 +724,6 @@ export default function AnnualProjectsPage() {
                                 })}
                             </div>
                         )}
-                        {!isViewer && (
-                            <div className="hs">
-                                <input id="annual-csv-mobile" type="file" accept=".csv" className="hidden" onChange={handleCsvUpload} />
-                                <label htmlFor="annual-csv-mobile" className="btn ghost sm grow" style={{ cursor: 'pointer' }}><UploadCloud className="i s" />นำเข้า CSV</label>
-                            </div>
-                        )}
-                        {!isViewer && <button type="button" aria-label="เพิ่มโครงการ" className="mfab" onClick={() => openAddProjectModal()}><Plus className="i" /></button>}
                     </div>
 
                     <div className="hidden md:block space-y-6">
