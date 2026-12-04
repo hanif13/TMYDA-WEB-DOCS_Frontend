@@ -93,6 +93,7 @@ export default function DocumentFlowPage() {
     const [config, setConfig] = useState<FlowConfig | null>(null);
     const [busy, setBusy] = useState(false);
     const [copyFrom, setCopyFrom] = useState<number | "">("");
+    const [headOpen, setHeadOpen] = useState<string | null>(null);
 
     useEffect(() => {
         if (!isSuper || !selectedYear) return;
@@ -177,8 +178,12 @@ export default function DocumentFlowPage() {
                         const set = (list: string[]) => setConfig(c => c && ({ ...c, unitHeads: { ...c.unitHeads, [u.name]: list } }));
                         return (
                             <div key={u.name} className="flex flex-col gap-1 border-b border-slate-50 pb-2 last:border-0 last:pb-0 sm:flex-row sm:items-start">
-                                <span className="w-48 shrink-0 pt-1 text-sm font-bold text-slate-700">{u.name}</span>
-                                <div className="flex flex-wrap gap-1.5">
+                                <button type="button" onClick={() => setHeadOpen(headOpen === u.name ? null : u.name)} aria-expanded={headOpen === u.name} className="md:hidden flex min-h-[48px] w-full items-center gap-3 text-left">
+                                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-800">{u.name}</span><span className={cn("block text-xs", picked.length ? "text-violet-700" : "text-slate-500")}>{picked.length ? picked.join(", ") : "ยังไม่เลือก"}</span></span>
+                                    <span className={cn("text-slate-400 transition-transform", headOpen === u.name && "rotate-180")}>⌄</span>
+                                </button>
+                                <span className="hidden md:block w-48 shrink-0 pt-1 text-sm font-bold text-slate-700">{u.name}</span>
+                                <div className={cn("flex flex-wrap gap-2 md:gap-1.5", headOpen !== u.name && "hidden md:flex")}>
                                     {u.positions.map(p => (
                                         <button key={p} type="button" aria-pressed={picked.includes(p)} onClick={() => set(picked.includes(p) ? picked.filter(x => x !== p) : [...picked, p])}
                                             className={cn("rounded-full border px-2.5 py-1 text-xs font-semibold", picked.includes(p) ? "border-violet-600 bg-violet-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-violet-300")}>{p}</button>
