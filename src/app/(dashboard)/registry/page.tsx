@@ -628,8 +628,8 @@ export default function RegistryPage() {
                 <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-in fade-in duration-500">
                     <div className="bg-white/95 backdrop-blur-2xl rounded-[2rem] w-full max-w-[440px] shadow-[0_32px_128px_rgba(0,0,0,0.3)] overflow-hidden animate-in zoom-in-95 duration-500 border border-white/40 flex flex-col max-h-[95vh] relative text-[13px]">
                         {/* Decorative Background Accents */}
-                        <div className="absolute -top-24 -right-24 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-                        <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+                        <div className="hidden sm:block absolute -top-24 -right-24 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+                        <div className="hidden sm:block absolute -bottom-24 -left-24 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
                         {/* Modal Header */}
                         <div className="px-6 py-4 relative overflow-hidden flex-shrink-0 border-b border-slate-100/50 bg-slate-50/50">

@@ -583,7 +583,7 @@ export default function ProjectsPage() {
                                     <div className="grid grid-cols-6 gap-2">
                                         {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                                             <button key={m} type="button" onClick={() => toggleUnplannedMonth(m)}
-                                                className={cn("h-11 rounded-xl text-[10px] font-black transition-all border-2", unplannedForm.months.includes(m) ? "bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20" : "bg-white border-slate-50 text-slate-400 hover:border-slate-200")}>
+                                                className={cn("h-10 rounded-full text-[13px] font-semibold transition-all border", unplannedForm.months.includes(m) ? "bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20" : "bg-white border-slate-200 text-slate-600 hover:border-slate-200")}>
                                                 {THAI_MONTHS_SHORT[m - 1]}
                                             </button>
                                         ))}

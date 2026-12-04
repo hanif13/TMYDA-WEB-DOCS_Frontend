@@ -1464,15 +1464,15 @@ export default function AnnualProjectsPage() {
                                 )}
                                 <div>
                                     <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-3 text-center">ระยะเวลาดำเนินงาน (เลือกได้หลายเดือน)</label>
-                                    <div className="grid grid-cols-4 gap-2">
+                                    <div className="grid grid-cols-6 gap-2">
                                         {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                                             <button
                                                 key={m}
                                                 type="button"
                                                 onClick={() => toggleMonth(m)}
                                                 className={cn(
-                                                    "h-10 rounded-xl text-[10px] font-black transition-all border-2",
-                                                    addFormData.months.includes(m) ? "bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20" : "bg-white border-slate-50 text-slate-400 hover:border-slate-200"
+                                                    "h-10 rounded-full text-[13px] font-semibold transition-all border",
+                                                    addFormData.months.includes(m) ? "bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20" : "bg-white border-slate-200 text-slate-600 hover:border-slate-200"
                                                 )}
                                             >
                                                 {THAI_MONTHS_SHORT[m - 1]}
