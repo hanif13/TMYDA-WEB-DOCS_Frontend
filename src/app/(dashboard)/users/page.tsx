@@ -290,14 +290,11 @@ export default function UsersPage() {
                                         <span className="grow" style={{ display: "block" }}>
                                             <span className="h3 sm" style={{ display: "block" }}>{user.name}{user.access === "view" && <span className="badge warn" style={{ marginLeft: 6 }}>ดูอย่างเดียว</span>}</span>
                                             <span className="xs t3" style={{ display: "block" }}>@{user.username} · {user.department?.name || "ไม่ระบุ"}{user.subDepartment ? ` (${user.subDepartment})` : ""}</span>
-                                            {(user.email || user.phoneNumber || user.facebook) && <span className="xs t3" style={{ display: "block", wordBreak: "break-all" }}>{[user.email, user.phoneNumber, user.facebook].filter(Boolean).join(" · ")}</span>}
-                                            {user.years && role !== "SUPER_ADMIN" && <span className="xs t3" style={{ display: "block" }}>ปีที่เข้าได้: {user.years.map((y: { thaiYear: number }) => y.thaiYear).sort().join(", ") || "-"}</span>}
-                                            <span className="xs t3" style={{ display: "block" }}>สร้างเมื่อ {new Date(user.createdAt).toLocaleDateString("th-TH")}</span>
                                         </span>
                                     </button>
                                     <span className="hs" style={{ gap: 6, flexDirection: "column", alignItems: "flex-end" }}>
                                         <span className={cn("badge", role === "SUPER_ADMIN" ? "warn" : "")}>{ROLES_CONFIG[role].label}</span>
-                                        {canManage && <button type="button" aria-label={`นำออกจากปี ${selectedYear}`} className="ibtn" style={{ width: 36, height: 36, color: "#b91c1c", background: "#fee2e2" }} onClick={() => handleDelete(user.id, user.name)}><Trash2 className="i m" /></button>}
+                                        {canManage && <button type="button" aria-label="แก้ไขผู้ใช้งาน" className="ibtn" style={{ width: 36, height: 36 }} onClick={() => handleOpenModal(user)}><Pencil className="i m" /></button>}
                                     </span>
                                 </div>
                             );
@@ -716,6 +713,11 @@ export default function UsersPage() {
                                     currentYear={selectedYear}
                                     onChanged={u => { setEditingUser({ ...editingUser, years: u.years }); loadData(); }}
                                 />
+                            )}
+                            {editingUser && canEditUsers && (isSuperAdmin || editingUser.role !== "SUPER_ADMIN") && (
+                                <button type="button" onClick={async () => { await handleDelete(editingUser.id, editingUser.name); setShowModal(false); }} className="md:hidden block text-xs font-bold text-rose-600 hover:underline">
+                                    นำออกจากปี {selectedYear}
+                                </button>
                             )}
                             {editingUser && isSuperAdmin && editingUser.id !== (session?.user as { id?: string } | undefined)?.id && (
                                 <button type="button" onClick={handleDeleteAccount} className="text-xs font-bold text-rose-600 hover:underline">
