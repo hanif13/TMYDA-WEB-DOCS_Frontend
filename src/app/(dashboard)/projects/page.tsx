@@ -920,7 +920,7 @@ function ProjectDetailModal({ id, onClose, onUpdate, allDocs, departments }: { i
                         <button onClick={() => setTab("docs")} className={cn("px-3 sm:px-6 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-[10px] sm:text-sm font-bold transition-all", tab === "docs" ? "bg-white shadow-sm text-blue-600" : "text-slate-400 hover:text-slate-600")}>เอกสาร ({project.documents.length})</button>
                     </div>
                     <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">สถานะปัจจุบัน:</span>
+                        <span className="hidden sm:inline text-[10px] font-black uppercase tracking-widest text-slate-400">สถานะปัจจุบัน:</span>
                         <span className={cn("px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider",
                             project.step === "in_progress" ? "bg-green-100 text-green-700" :
                                 project.step === "waiting_summary" ? "bg-amber-100 text-amber-700" :
@@ -1049,25 +1049,25 @@ function ProjectDetailModal({ id, onClose, onUpdate, allDocs, departments }: { i
                                         <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 mb-4 flex items-center gap-2">
                                             <CalendarDays className="w-3.5 h-3.5" /> การดำเนินการรายเดือน
                                         </h4>
-                                        <div className="grid grid-cols-3 gap-3">
+                                        <div className="grid grid-cols-4 gap-2 sm:grid-cols-3 sm:gap-3">
                                             {isEditing ? (
                                                 Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                                                     <button key={m} type="button" onClick={() => toggleEditMonth(m)}
-                                                        className={cn("p-4 rounded-[1.5rem] border-2 transition-all text-left",
+                                                        className={cn("px-2 py-2.5 sm:p-4 rounded-xl sm:rounded-[1.5rem] border-2 transition-all text-left",
                                                             editForm.months.includes(m) ? "bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20" : "bg-white border-slate-100 text-slate-400 hover:border-blue-200")}>
                                                         <p className="text-[10px] font-black uppercase opacity-60 mb-1">{THAI_MONTHS_SHORT[m - 1]}</p>
-                                                        <p className="text-sm font-bold">{editForm.months.includes(m) ? "เลือกแล้ว" : "ไม่ได้เลือก"}</p>
+                                                        <p className="text-xs sm:text-sm font-bold">{editForm.months.includes(m) ? "เลือกแล้ว" : "ไม่ได้เลือก"}</p>
                                                     </button>
                                                 ))
                                             ) : (
                                                 project.months.map(m => (
                                                     <button key={m} onClick={() => !isViewer && project.step === "in_progress" && handleToggleMonth(m)}
-                                                        className={cn("p-4 rounded-[1.5rem] border-2 transition-all text-left group relative overflow-hidden",
+                                                        className={cn("px-2 py-2.5 sm:p-4 rounded-xl sm:rounded-[1.5rem] border-2 transition-all text-left group relative overflow-hidden",
                                                             project.completedMonths.includes(m) ? "bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20" : "bg-white border-slate-100 text-slate-400 hover:border-blue-200",
                                                             isViewer && "cursor-default text-opacity-50"
                                                         )}>
                                                         <p className="text-[10px] font-black uppercase opacity-60 mb-1">{THAI_MONTHS_SHORT[m - 1]}</p>
-                                                        <p className="text-sm font-bold">{project.completedMonths.includes(m) ? "เสร็จแล้ว" : "รอดำเนินงาน"}</p>
+                                                        <p className="text-xs sm:text-sm font-bold">{project.completedMonths.includes(m) ? "เสร็จแล้ว" : "รอ"}</p>
                                                         {project.completedMonths.includes(m) && <CheckCircle2 className="absolute -right-2 -bottom-2 w-10 h-10 opacity-20" />}
                                                     </button>
                                                 ))
