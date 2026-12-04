@@ -2,6 +2,7 @@
 
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
+import { MobileTables } from "@/components/layout/MobileTables";
 import { WorkingYearGuard } from "@/components/WorkingYearGuard";
 import { useState } from "react";
 
@@ -34,6 +35,7 @@ export default function DashboardLayout({
           <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 md:p-6 lg:p-8">
             {children}
           </main>
+          <MobileTables />
         </div>
       </div>
     </WorkingYearGuard>
