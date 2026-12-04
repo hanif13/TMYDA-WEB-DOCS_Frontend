@@ -43,10 +43,10 @@ export function TonePicker({ value, onChange, label = "สีประจำร�
 // ─── Tabs ─────────────────────────────────────────────────────
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { key: T; label: string; count?: number }[]; value: T; onChange: (k: T) => void }) {
     return (
-        <div role="tablist" className="flex gap-1 overflow-x-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-1.5">
+        <div role="tablist" className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 md:mx-0 md:pb-1.5 md:gap-1 md:bg-white md:rounded-2xl md:border md:border-slate-200 md:shadow-sm md:p-1.5" style={{ scrollbarWidth: "none" }}>
             {tabs.map(t => (
                 <button key={t.key} role="tab" aria-selected={value === t.key} onClick={() => onChange(t.key)}
-                    className={`shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 ${value === t.key ? "bg-blue-600 text-white shadow" : "text-slate-600 hover:bg-slate-100"}`}>
+                    className={`shrink-0 h-9 md:h-auto px-4 md:py-2 rounded-full md:rounded-xl text-[13px] md:text-sm font-semibold transition-colors flex items-center gap-2 border md:border-0 ${value === t.key ? "bg-blue-600 border-blue-600 text-white md:shadow" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100"}`}>
                     {t.label}
                     {t.count !== undefined && <span className={`text-[11px] px-1.5 rounded-full ${value === t.key ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{t.count}</span>}
                 </button>

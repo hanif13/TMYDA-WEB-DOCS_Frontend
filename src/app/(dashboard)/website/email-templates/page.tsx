@@ -120,6 +120,7 @@ export default function EmailTemplatesPage() {
     const { show } = toast;
     const [list, setList] = useState<EmailTemplate[] | null>(null);
     const [kind, setKind] = useState<string>("verify");
+    const [mOpen, setMOpen] = useState(false);
     const load = useCallback(() => { fetchEmailTemplates().then(setList).catch(() => { show("โหลดเทมเพลตไม่สำเร็จ", "error"); setList([]); }); }, [show]);
     useEffect(() => { load(); }, [load]);
     const tpl = list?.find(t => t.kind === kind);
@@ -129,7 +130,26 @@ export default function EmailTemplatesPage() {
             <PageHeader icon={MailCheck} title="อีเมลอัตโนมัติ" subtitle="แก้ข้อความอีเมลที่ระบบสมาชิกส่งเอง (ยืนยันอีเมล อนุมัติ ไม่อนุมัติ ระงับ ยกเลิก ตั้งรหัสผ่านใหม่ …) ได้โดยไม่ต้องแก้โค้ด" />
             {!list ? <div className="py-16 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-300" /></div> : (
                 <>
-                    <div role="tablist" aria-label="ประเภทอีเมล" className="flex flex-wrap gap-1.5">
+                    {/* Phones: list of templates (board E4), tap to edit */}
+                    {!mOpen ? (
+                        <div className="m2 md:hidden">
+                            <div className="sm t3">ข้อความที่ระบบส่งเองเมื่อเกิดเหตุการณ์ · {list.length} แบบ</div>
+                            <div className="list">
+                                {list.map(t => (
+                                    <button type="button" key={t.kind} className="item" style={{ width: "100%", textAlign: "left", background: "#fff", border: 0, cursor: "pointer" }} onClick={() => { setKind(t.kind); setMOpen(true); }}>
+                                        <span className="ic"><MailCheck className="i m" /></span>
+                                        <span className="grow" style={{ display: "block" }}><span className="h3 sm" style={{ display: "block" }}>{t.label}</span><span className="xs t3" style={{ display: "block" }}>{t.when}</span></span>
+                                        {t.customized && <span className="badge warn">แก้แล้ว</span>}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="m2 md:hidden">
+                            <button type="button" className="btn ghost sm" style={{ alignSelf: "flex-start" }} onClick={() => setMOpen(false)}>‹ เทมเพลตทั้งหมด</button>
+                        </div>
+                    )}
+                    <div role="tablist" aria-label="ประเภทอีเมล" className="hidden md:flex flex-wrap gap-1.5">
                         {list.map(t => (
                             <button key={t.kind} role="tab" aria-selected={t.kind === kind} onClick={() => setKind(t.kind)}
                                 className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${t.kind === kind ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}`}>
@@ -137,8 +157,8 @@ export default function EmailTemplatesPage() {
                             </button>
                         ))}
                     </div>
-                    {tpl && <>{/* remounts after save / reset so the form shows the stored text */}
-                    <Editor key={`${tpl.kind}:${JSON.stringify(tpl.current)}`} tpl={tpl} canEdit={canEdit} onSaved={setList} toast={show} /></>}
+                    {tpl && <div className={mOpen ? "" : "hidden md:block"}>{/* remounts after save / reset so the form shows the stored text */}
+                    <Editor key={`${tpl.kind}:${JSON.stringify(tpl.current)}`} tpl={tpl} canEdit={canEdit} onSaved={setList} toast={show} /></div>}
                 </>
             )}
             {toast.node}
