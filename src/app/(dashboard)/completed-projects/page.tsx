@@ -107,6 +107,50 @@ function CompletedProjectsContent() {
 
     return (
         <div className="p-6 max-w-7xl mx-auto space-y-8">
+            {/* Phone view (matches the approved redesign) */}
+            <div className="m2 md:hidden">
+                <div className="stack" style={{ gap: 2 }}>
+                    <div className="h1" style={{ fontSize: 22 }}>โครงการที่เสร็จสิ้น</div>
+                    <div className="sm t3">สรุปผลการดำเนินงานและภาพบรรยากาศโครงการที่ปิดสมบูรณ์แล้ว</div>
+                </div>
+                <div className="field tx">
+                    <svg className="i m" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-5-5" /></svg>
+                    <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="ค้นหาชื่อโครงการ" className="grow" style={{ background: 'transparent', border: 0, outline: 0, minWidth: 0 }} />
+                </div>
+                <div className="chips">
+                    <button type="button" className={`chip${selectedDept === '' ? ' on' : ''}`} onClick={() => { setSelectedDept(''); setSelectedSubDept(''); }}>ทุกหน่วยงาน</button>
+                    {dbDepartments.map((d: any) => (
+                        <button type="button" key={d.id} className={`chip${selectedDept === d.name ? ' on' : ''}`} onClick={() => { setSelectedDept(d.name); setSelectedSubDept(''); }}>{d.name}</button>
+                    ))}
+                </div>
+                {selectedDept && subDepartments.length > 0 && (
+                    <div className="chips">
+                        <button type="button" className={`chip${selectedSubDept === '' ? ' on' : ''}`} onClick={() => setSelectedSubDept('')}>ทุกส่วนงาน</button>
+                        {subDepartments.map((x: string) => (
+                            <button type="button" key={x} className={`chip${selectedSubDept === x ? ' on' : ''}`} onClick={() => setSelectedSubDept(x)}>{x}</button>
+                        ))}
+                    </div>
+                )}
+                <div className="sm t3">พบ {filteredProjects.length} รายการ</div>
+                {filteredProjects.length === 0 ? (
+                    <div className="card sm t3" style={{ textAlign: 'center', padding: 28 }}>ไม่พบโครงการที่เสร็จสิ้น</div>
+                ) : (
+                    <div className="list">
+                        {filteredProjects.map((project) => (
+                            <button type="button" key={project.id} className="item" style={{ width: '100%', textAlign: 'left', background: '#fff', border: 0, cursor: 'pointer', alignItems: 'flex-start' }} onClick={() => setSelectedProject(project)}>
+                                <div className="grow">
+                                    <div className="h3 sm">{project.name}</div>
+                                    <div className="xs t3">{project.department}{project.subDepartment ? ` · ${project.subDepartment}` : ''}</div>
+                                    <div className="xs t3">จัด {project.actualDate || '-'} · ใช้งบ ฿{((project.actualBudget || project.budgetUsed || 0) + (project.actualBudgetExternal || 0)).toLocaleString()} · {project.lead || '-'}</div>
+                                </div>
+                                <span className="badge ok">ปี {project.thaiYear}</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            <div className="hidden md:block space-y-8">
             {/* Header section... */}
             <div className="flex flex-col gap-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -235,6 +279,8 @@ function CompletedProjectsContent() {
                     ))}
                 </div>
             )}
+
+            </div>
 
             {/* Modal */}
             {selectedProject && (

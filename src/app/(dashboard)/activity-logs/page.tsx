@@ -75,8 +75,53 @@ export default function ActivityLogsPage() {
         );
     }
 
+    const actionKind = (a: string) => a === 'DELETE' ? 'bad' : a === 'CREATE' ? 'ok' : a === 'UPDATE' ? '' : 'gray';
     return (
-        <div className="space-y-6 pb-20">
+        <>
+        <div className="m2 md:hidden">
+            <div className="stack" style={{ gap: 2 }}>
+                <div className="h1" style={{ fontSize: 22 }}>ประวัติการใช้งาน</div>
+                <div className="sm t3">ตรวจสอบการเปลี่ยนแปลงข้อมูลทั้งหมดในระบบ</div>
+            </div>
+            <div className="chips">
+                {([['', 'ทุกการกระทำ'], ['CREATE', 'เพิ่ม'], ['UPDATE', 'แก้ไข'], ['DELETE', 'ลบ']] as const).map(([v, label]) => (
+                    <button type="button" key={v || 'all'} className={cn('chip', filterAction === v && 'on')} onClick={() => { setFilterAction(v); setPage(1); }}>{label}</button>
+                ))}
+            </div>
+            <select value={filterResource} onChange={(e) => { setFilterResource(e.target.value); setPage(1); }} className="field tx">
+                <option value="">ทุกประเภทข้อมูล</option>
+                {Object.entries(RESOURCE_MAP).map(([key, label]) => (<option key={key} value={key}>{label} ({key})</option>))}
+            </select>
+            {isLoading ? (
+                <div className="card sm t3" style={{ textAlign: 'center', padding: 28 }}>กำลังโหลดประวัติ...</div>
+            ) : logs.length === 0 ? (
+                <div className="card sm t3" style={{ textAlign: 'center', padding: 28 }}>ไม่พบประวัติการใช้งาน</div>
+            ) : (
+                <div className="list">
+                    {logs.map((log) => (
+                        <div key={log.id} className="item" style={{ alignItems: 'flex-start' }}>
+                            <div className="grow">
+                                <div className="h3 sm">{RESOURCE_MAP[log.resource] || log.resource}</div>
+                                <div className="xs t3">{log.user ? `${log.user.name} (@${log.user.username})` : 'System / อัตโนมัติ'}</div>
+                                <div className="xs t3">{new Date(log.createdAt).toLocaleString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+                                {log.details ? <details className="xs t3"><summary style={{ cursor: 'pointer' }}>รายละเอียด</summary><div className="mono" style={{ wordBreak: 'break-all', maxHeight: 120, overflow: 'auto' }}>{JSON.stringify(log.details)}</div></details> : null}
+                            </div>
+                            <span className={cn('badge', actionKind(log.action))}>{ACTION_MAP[log.action]?.label || log.action}</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+            {!isLoading && totalPages > 1 && (
+                <div className="hs xs t3" style={{ justifyContent: 'space-between' }}>
+                    <span>หน้า {page} จาก {totalPages}</span>
+                    <span className="hs" style={{ gap: 8 }}>
+                        <button type="button" disabled={page === 1} className="btn ghost sm" onClick={() => setPage(p => Math.max(1, p - 1))}>‹ ก่อนหน้า</button>
+                        <button type="button" disabled={page === totalPages} className="btn ghost sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))}>ถัดไป ›</button>
+                    </span>
+                </div>
+            )}
+        </div>
+        <div className="hidden md:block space-y-6 pb-20">
             <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-end bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
                 <div>
                     <h1 className="text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tight">
@@ -218,5 +263,6 @@ export default function ActivityLogsPage() {
                 )}
             </div>
         </div>
+        </>
     );
 }

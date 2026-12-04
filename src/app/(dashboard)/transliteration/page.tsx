@@ -33,7 +33,7 @@ function EntryModal({ item, categories, onClose, onSave }: { item?: Item | null;
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><X className="w-4 h-4" /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">ภาษาอังกฤษ <span className="text-rose-500">*</span></label>
               <input required value={form.foreign} onChange={set("foreign")} placeholder="เช่น computer"
@@ -189,6 +189,47 @@ export default function TransliterationPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
+      {/* Phone view (matches the approved redesign) */}
+      <div className="m2 md:hidden">
+        <div className="stack" style={{ gap: 2 }}>
+          <div className="h1" style={{ fontSize: 22 }}>ตารางคำทับศัพท์</div>
+          <div className="sm t3">อาหรับ · อังกฤษ · ไทย — {items.length} รายการ</div>
+        </div>
+        <div className="field tx">
+          <svg className="i m" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-5-5" /></svg>
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหา อาหรับ / อังกฤษ / ไทย" className="grow" style={{ background: "transparent", border: 0, outline: 0, minWidth: 0 }} />
+        </div>
+        <div className="chips">
+          <button type="button" className={`chip${catFilter === "" ? " on" : ""}`} onClick={() => setCatFilter("")}>ทุกหมวด</button>
+          {categories.map(c => <button type="button" key={c} className={`chip${catFilter === c ? " on" : ""}`} onClick={() => setCatFilter(c)}>{c}</button>)}
+        </div>
+        {loading ? (
+          <div className="card sm t3" style={{ textAlign: "center", padding: 28 }}>กำลังโหลด...</div>
+        ) : items.length === 0 ? (
+          <div className="card sm t3" style={{ textAlign: "center", padding: 28 }}>{search || catFilter ? "ไม่พบรายการที่ค้นหา" : "ยังไม่มีข้อมูล · กดปุ่ม + หรือ นำเข้า CSV"}</div>
+        ) : (
+          <div className="list">
+            {items.map(item => (
+              <div key={item.id} className="item" style={{ alignItems: "flex-start" }}>
+                <div className="grow">
+                  <div className="h3 sm">{item.foreign}</div>
+                  <div className="sm" style={{ color: "#7c3aed" }}>{item.thai}</div>
+                  {(item.category || item.note) && <div className="xs t3">{[item.category, item.note].filter(Boolean).join(" · ")}</div>}
+                </div>
+                <div dir="rtl" style={{ color: "#b45309", fontSize: 17, fontWeight: 600, textAlign: "right", maxWidth: "40%" }}>{item.arabic || <span className="xs t3">—</span>}</div>
+                <span className="hs" style={{ flexDirection: "column", gap: 6 }}>
+                  <button type="button" aria-label="แก้ไข" className="ibtn" style={{ width: 34, height: 34 }} onClick={() => setEditItem(item)}><Pencil className="i s" /></button>
+                  <button type="button" aria-label="ลบ" className="ibtn" style={{ width: 34, height: 34, color: "#b91c1c", background: "#fee2e2" }} onClick={() => setDeleteId(item.id)}><Trash2 className="i s" /></button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        <button type="button" className="btn ghost sm" onClick={() => setShowCsv(true)}><Upload className="i s" />นำเข้า CSV</button>
+        <button type="button" aria-label="เพิ่มรายการ" className="mfab" onClick={() => setShowAdd(true)}><Plus className="i" /></button>
+      </div>
+
+      <div className="hidden md:block space-y-6">
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div className="flex items-center gap-3">
@@ -287,6 +328,8 @@ export default function TransliterationPage() {
             </tbody>
           </table>
         </div>
+      </div>
+
       </div>
 
       {showAdd && <EntryModal categories={categories} onClose={() => setShowAdd(false)} onSave={handleAdd} />}

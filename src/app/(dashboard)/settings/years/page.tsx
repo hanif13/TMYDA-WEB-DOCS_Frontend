@@ -93,6 +93,32 @@ export default function YearsPage() {
 
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {/* Phone view (matches the approved redesign) */}
+            <div className="m2 md:hidden">
+                <div className="stack" style={{ gap: 2 }}>
+                    <div className="h1" style={{ fontSize: 22 }}>จัดการปีการทำงาน</div>
+                    <div className="sm t3">ปีที่เลือกบนหัวเว็บใช้กรองข้อมูลทุกหน้า</div>
+                </div>
+                <div className="list">
+                    {[...plans].sort((x, y) => y.thaiYear - x.thaiYear).map((plan) => (
+                        <div key={plan.id} className="item">
+                            <span className="ic"><CalendarDays className="i m" /></span>
+                            <div className="grow">
+                                <div className="h3 sm">พ.ศ. {plan.thaiYear}</div>
+                                <div className="xs t3">{plan.label || `ปีงบประมาณ ${plan.thaiYear}`} · ค.ศ. {plan.year}</div>
+                            </div>
+                            <span className="hs" style={{ gap: 6 }}>
+                                <button type="button" className="btn ghost sm" onClick={() => { const others = plans.filter(p => p.thaiYear !== plan.thaiYear).map(p => p.thaiYear); setImportCopy({ copyFromYear: others.length ? Math.max(...others) : null, departmentIds: [], userIds: [] }); setImportInto({ id: plan.id, thaiYear: plan.thaiYear }); }}>นำเข้า</button>
+                                <button type="button" aria-label="ลบปี" className="ibtn" style={{ width: 36, height: 36, color: '#b91c1c', background: '#fee2e2' }} onClick={() => handleDelete(plan.id, plan.thaiYear)}><Trash2 className="i m" /></button>
+                            </span>
+                        </div>
+                    ))}
+                </div>
+                <p className="xs t3">"นำเข้า" = นำหน่วยงานและผู้ใช้จากปีอื่นเข้าปีนี้</p>
+                <button type="button" aria-label="เพิ่มปีการทำงานใหม่" className="mfab" onClick={openAdd}><Plus className="i" /></button>
+            </div>
+
+            <div className="hidden md:block space-y-6">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -147,6 +173,8 @@ export default function YearsPage() {
                         </div>
                     ))}
                 </div>
+            </div>
+
             </div>
 
             {/* Add Modal Overlay */}

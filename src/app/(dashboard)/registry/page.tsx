@@ -359,6 +359,57 @@ export default function RegistryPage() {
 
     return (
         <>
+            {/* Phone view (matches the approved redesign) */}
+            <div className="m2 md:hidden">
+                <div className="stack" style={{ gap: 2 }}>
+                    <div className="h1" style={{ fontSize: 22 }}>ทะเบียนเอกสาร</div>
+                    <div className="sm t3">ปี พ.ศ. {selectedYear || CURRENT_THAI_YEAR} · {docs.length} รายการ</div>
+                </div>
+                <div className="field tx">
+                    <svg className="i m" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-5-5" /></svg>
+                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="เลขที่ หรือชื่อเรื่อง" className="grow" style={{ background: 'transparent', border: 0, outline: 0, minWidth: 0 }} />
+                </div>
+                <div className="chips">
+                    <button type="button" className={cn('chip', filterDept === 'all' && 'on')} onClick={() => setFilterDept('all')}>ทั้งหมด {docs.length}</button>
+                    {dbDepartments.map(dept => (
+                        <button type="button" key={dept.id} className={cn('chip', filterDept === dept.name && 'on')} onClick={() => setFilterDept(f => f === dept.name ? 'all' : dept.name)}>{dept.name} {docs.filter(d => d.department === dept.name).length}</button>
+                    ))}
+                </div>
+                <div className="chips">
+                    <button type="button" className={cn('chip', filterType === 'all' && 'on')} onClick={() => setFilterType('all' as any)}>ทุกประเภท</button>
+                    {dbCategories.map(c => (
+                        <button type="button" key={c.id} className={cn('chip', filterType === c.name && 'on')} onClick={() => setFilterType(c.name as any)}>{c.name}</button>
+                    ))}
+                </div>
+                <div className="hs xs t3" style={{ justifyContent: 'space-between' }}>
+                    <span>พบ {filtered.length} รายการ</span>
+                    <button type="button" className="hs" style={{ gap: 4, background: 'none', border: 0, color: '#2563eb', fontWeight: 600 }} onClick={() => setSortOrder(o => o === 'asc' ? 'desc' : 'asc')}>เรียง: {sortOrder === 'asc' ? 'เก่า → ใหม่' : 'ใหม่ → เก่า'}</button>
+                </div>
+                {filtered.length === 0 ? (
+                    <div className="card sm t3" style={{ textAlign: 'center', padding: 28 }}>ไม่พบเอกสาร</div>
+                ) : (
+                    <div className="list">
+                        {filtered.map(doc => (
+                            <div key={doc.id} className="item" style={{ alignItems: 'flex-start' }}>
+                                <button type="button" className="grow" style={{ textAlign: 'left', background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => setSelectedDoc(doc)}>
+                                    <span className="h3 sm" style={{ display: 'block' }}>{doc.name}</span>
+                                    <span className="xs t3" style={{ display: 'block' }}>{doc.docNo} · {doc.type} · {doc.department}</span>
+                                    <span className="xs t3" style={{ display: 'block' }}>{doc.uploadedBy} · {doc.uploadedAt}</span>
+                                </button>
+                                {canEdit && (
+                                    <span className="hs" style={{ flexDirection: 'column', gap: 6 }}>
+                                        <button type="button" aria-label="แก้ไข" className="ibtn" style={{ width: 34, height: 34 }} onClick={() => handleEdit(doc)}><Edit className="i s" /></button>
+                                        <button type="button" aria-label="ลบ" className="ibtn" style={{ width: 34, height: 34, color: '#b91c1c', background: '#fee2e2' }} onClick={() => handleDeleteDocument(doc.id)}><Trash2 className="i s" /></button>
+                                    </span>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+                {canEdit && <button type="button" aria-label="เพิ่มเอกสารใหม่" className="mfab" onClick={() => setShowAddModal(true)}><Plus className="i" /></button>}
+            </div>
+
+            <div className="hidden md:block">
             <div className="space-y-5 animate-fade-in-up">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -567,6 +618,8 @@ export default function RegistryPage() {
                     ))}
                 </div>
             )}
+
+            </div>
 
             </div>
 
