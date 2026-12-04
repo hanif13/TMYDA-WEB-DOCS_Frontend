@@ -1,27 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
 import { toast } from "react-hot-toast";
-import { Save, Building2, Users, FileText, ShieldCheck, Bell, Database, Loader } from "lucide-react";
-import { fetchDepartments, fetchSystemSettings, saveSystemSettings, apiErrorMessage } from "@/lib/api";
+import Link from "next/link";
+import { Users, FileText, Database, Loader, Settings2, ChevronRight } from "lucide-react";
+import { fetchDepartments, fetchSystemSettings, apiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 export default function SettingsPage() {
-    const { data: session } = useSession();
-    const userRole = (session?.user as any)?.role || "USER";
-    const userPerms: string[] = (session?.user as any)?.permissions || [];
-    const isViewer = !(userRole === "SUPER_ADMIN" || userPerms.includes("settings.edit") || userPerms.includes("all"));
-
-    const [orgName, setOrgName] = useState("ฟิตยะตุลฮัก");
-    const [orgNameEn, setOrgNameEn] = useState("Fityatulhak");
-    const [fiscalYear, setFiscalYear] = useState("2568-2569");
-    const [totalBudget, setTotalBudget] = useState("75000");
-    const [phone, setPhone] = useState("089-513-5667");
-    const [address, setAddress] = useState("185 ถ.รามคำแหง แขวงราษฎร์พัฒนา เขตสะพานสูง กรุงเทพฯ 10240");
-    const [docApprover, setDocApprover] = useState("นายอานัส จิตหลัง");
-    const [docReviewer, setDocReviewer] = useState("นายอนีฟ ต่วนมีเด่น");
-    const [secretary, setSecretary] = useState("นายซอลีอีน ฮะอุรา");
     const [dbDepartments, setDbDepartments] = useState<any[]>([]);
     const [loadingDepts, setLoadingDepts] = useState(true);
 
@@ -33,36 +19,18 @@ export default function SettingsPage() {
     }, []);
 
     const [health, setHealth] = useState<{ documents: { ok: boolean; count: number }; finance: { ok: boolean; count: number }; projects: { ok: boolean; count: number } } | null>(null);
-    const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-    const [saving, setSaving] = useState(false);
-
     useEffect(() => {
-        fetchSystemSettings().then(r => {
-            const v = r.settings || {};
-            if (v.orgName !== undefined) setOrgName(v.orgName);
-            if (v.orgNameEn !== undefined) setOrgNameEn(v.orgNameEn);
-            if (v.fiscalYear !== undefined) setFiscalYear(v.fiscalYear);
-            if (v.totalBudget !== undefined) setTotalBudget(String(v.totalBudget));
-            if (v.phone !== undefined) setPhone(v.phone);
-            if (v.address !== undefined) setAddress(v.address);
-            if (v.docApprover !== undefined) setDocApprover(v.docApprover);
-            if (v.docReviewer !== undefined) setDocReviewer(v.docReviewer);
-            if (v.secretary !== undefined) setSecretary(v.secretary);
-            setUpdatedAt(r.updatedAt);
-            setHealth(r.health);
-        }).catch(e => toast.error(apiErrorMessage(e, "โหลดการตั้งค่าไม่สำเร็จ")));
+        fetchSystemSettings().then(r => setHealth(r.health))
+            .catch(e => toast.error(apiErrorMessage(e, "ตรวจสถานะระบบไม่สำเร็จ")));
     }, []);
 
-    const handleSave = async () => {
-        setSaving(true);
-        try {
-            const r = await saveSystemSettings({ orgName, orgNameEn, fiscalYear, totalBudget: totalBudget === "" ? undefined : Number(totalBudget), phone, address, docApprover, docReviewer, secretary });
-            setUpdatedAt(r.updatedAt);
-            toast.success("บันทึกการตั้งค่าแล้ว");
-        } catch (e) {
-            toast.error(apiErrorMessage(e, "บันทึกการตั้งค่าไม่สำเร็จ"));
-        } finally { setSaving(false); }
-    };
+    const links = [
+        { href: "/settings/structure", label: "โครงสร้างหน่วยงาน", desc: "เพิ่ม/แก้/ลบ หน่วยงานหลักและหน่วยงานย่อยของแต่ละปี" },
+        { href: "/settings/document-flow", label: "ตั้งค่าการอนุมัติเอกสาร", desc: "ผู้ตรวจ ผู้อนุมัติ และผู้ลงนามในเอกสารจริง" },
+        { href: "/settings/years", label: "จัดการปีการทำงาน", desc: "เพิ่มปี เปลี่ยนปีปัจจุบัน" },
+        { href: "/users", label: "ผู้ใช้งาน", desc: "เพิ่ม/แก้ไขบัญชีและสิทธิ์" },
+        { href: "/profile", label: "การแจ้งเตือนของฉัน", desc: "เลือกเรื่องที่ต้องการรับแจ้งเตือน (ถ้าไม่มีเครื่องรับ ระบบส่งทางอีเมล)" },
+    ];
 
     return (
         <div className="space-y-6 animate-fade-in-up max-w-3xl">
@@ -70,14 +38,8 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900 tracking-tight">ตั้งค่าระบบ</h1>
-                    <p className="text-sm text-slate-500 mt-0.5">ข้อมูลองค์กร ผู้รับผิดชอบ และการแจ้งเตือน</p>
+                    <p className="text-sm text-slate-500 mt-0.5">สถานะระบบ และทางลัดไปยังหน้าตั้งค่าที่ใช้งานจริง</p>
                 </div>
-                {!isViewer && (
-                    <button onClick={handleSave} disabled={saving}
-                        className="flex items-center gap-2 disabled:opacity-60 bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-blue-700 shadow-sm shadow-blue-200 transition-colors">
-                        <Save className="w-4 h-4" /> บันทึกการตั้งค่า
-                    </button>
-                )}
             </div>
 
             {/* System Status */}
@@ -100,45 +62,24 @@ export default function SettingsPage() {
                         </div>
                     ))}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-3">ตรวจจากฐานข้อมูลจริงทุกครั้งที่เปิดหน้านี้{updatedAt ? ` · บันทึกการตั้งค่าล่าสุด ${new Date(updatedAt).toLocaleString("th-TH")}` : " · ยังไม่เคยบันทึกการตั้งค่า (แสดงค่าเริ่มต้น)"}</p>
+                <p className="text-[11px] text-slate-400 mt-3">ตรวจจากฐานข้อมูลจริงทุกครั้งที่เปิดหน้านี้</p>
             </div>
 
-            {/* Organization Info */}
+            {/* Where to edit */}
             <div className="bg-white rounded-2xl border border-slate-100 p-6">
                 <h2 className="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-blue-500" /> ข้อมูลองค์กร
+                    <Settings2 className="w-4 h-4 text-blue-500" /> แก้ไขการตั้งค่า
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label className="text-xs font-semibold text-slate-500 mb-1.5 block">ชื่อองค์กร (ภาษาไทย)</label>
-                        <input value={orgName} onChange={e => !isViewer && setOrgName(e.target.value)} readOnly={isViewer}
-                            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />
-                    </div>
-                    <div>
-                        <label className="text-xs font-semibold text-slate-500 mb-1.5 block">ชื่อองค์กร (ภาษาอังกฤษ)</label>
-                        <input value={orgNameEn} onChange={e => !isViewer && setOrgNameEn(e.target.value)} readOnly={isViewer}
-                            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />
-                    </div>
-                    <div>
-                        <label className="text-xs font-semibold text-slate-500 mb-1.5 block">ปีงบประมาณ</label>
-                        <input value={fiscalYear} onChange={e => !isViewer && setFiscalYear(e.target.value)} readOnly={isViewer}
-                            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />
-                    </div>
-                    <div>
-                        <label className="text-xs font-semibold text-slate-500 mb-1.5 block">งบประมาณรวม (บาท)</label>
-                        <input type="number" step="any" value={totalBudget} onChange={e => !isViewer && setTotalBudget(e.target.value)} readOnly={isViewer}
-                            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />
-                    </div>
-                    <div>
-                        <label className="text-xs font-semibold text-slate-500 mb-1.5 block">เบอร์โทรศัพท์</label>
-                        <input value={phone} onChange={e => !isViewer && setPhone(e.target.value)} readOnly={isViewer}
-                            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />
-                    </div>
-                    <div className="sm:col-span-2">
-                        <label className="text-xs font-semibold text-slate-500 mb-1.5 block">ที่อยู่</label>
-                        <input value={address} onChange={e => !isViewer && setAddress(e.target.value)} readOnly={isViewer}
-                            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {links.map(l => (
+                        <Link key={l.href} href={l.href} className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50 hover:bg-blue-50 hover:border-blue-100 transition-colors">
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-slate-700">{l.label}</p>
+                                <p className="text-[11px] text-slate-400 mt-0.5">{l.desc}</p>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-300 flex-shrink-0" />
+                        </Link>
+                    ))}
                 </div>
             </div>
 
@@ -146,6 +87,7 @@ export default function SettingsPage() {
             <div className="bg-white rounded-2xl border border-slate-100 p-6">
                 <h2 className="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
                     <Users className="w-4 h-4 text-emerald-500" /> โครงสร้างองค์กร (หน่วยงานและสำนัก/หน่วยงาน)
+                    <Link href="/settings/structure" className="ml-auto text-xs font-medium text-blue-600 hover:text-blue-700">แก้ไข →</Link>
                 </h2>
                 <div className="space-y-4">
                     {loadingDepts ? (
@@ -180,31 +122,6 @@ export default function SettingsPage() {
                 </div>
             </div>
 
-            {/* Document Signatories */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-6">
-                <h2 className="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-purple-500" /> ผู้ลงนามและผู้รับผิดชอบเอกสาร
-                </h2>
-                <p className="text-xs text-slate-400 mb-4">ชื่อเหล่านี้จะถูกใช้ในเอกสารที่จัดทำโดยเลขานุการ</p>
-                <div className="space-y-4">
-                    <div>
-                        <label className="text-xs font-semibold text-slate-500 mb-1.5 block">ผู้อนุมัติ (นายกสมาคม)</label>
-                        <input value={docApprover} onChange={e => !isViewer && setDocApprover(e.target.value)} readOnly={isViewer}
-                            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />
-                    </div>
-                    <div>
-                        <label className="text-xs font-semibold text-slate-500 mb-1.5 block">ผู้ตรวจสอบ (ผู้อำนวยการสำนักเลขานุการ)</label>
-                        <input value={docReviewer} onChange={e => !isViewer && setDocReviewer(e.target.value)} readOnly={isViewer}
-                            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />
-                    </div>
-                    <div>
-                        <label className="text-xs font-semibold text-slate-500 mb-1.5 block">ผู้จัดทำ / เลขานุการ (ผู้อำนวยการสำนักบริหารงบประมาณ)</label>
-                        <input value={secretary} onChange={e => !isViewer && setSecretary(e.target.value)} readOnly={isViewer}
-                            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 outline-none focus:border-blue-400 transition-all" />
-                    </div>
-                </div>
-            </div>
-
             {/* Document Types reference */}
             <div className="bg-white rounded-2xl border border-slate-100 p-6">
                 <h2 className="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
@@ -232,30 +149,6 @@ export default function SettingsPage() {
                 </div>
             </div>
 
-            {/* Notifications */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-6">
-                <h2 className="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-amber-500" /> การแจ้งเตือน
-                </h2>
-                <p className="text-xs text-slate-500 leading-relaxed mb-3">
-                    แต่ละคนเปิดการแจ้งเตือนบนเครื่องของตัวเอง และเลือกเรื่องที่ต้องการรับ (เอกสารรออนุมัติ/ลงนาม, ถูกส่งกลับแก้ไข, ออกเลขแล้ว, งานสื่อ) ได้ที่หน้าโปรไฟล์ —
-                    ถ้าไม่มีเครื่องรับ ระบบจะส่งทางอีเมลแทน
-                </p>
-                <a href="/profile" className="inline-flex items-center gap-1.5 text-xs text-blue-600 font-medium hover:text-blue-700 transition-colors">
-                    ไปตั้งค่าการแจ้งเตือนของฉัน →
-                </a>
-            </div>
-
-            {/* Users shortcut */}
-            <div className="bg-white rounded-2xl border border-slate-100 p-6">
-                <h2 className="text-sm font-semibold text-slate-800 mb-2 flex items-center gap-2">
-                    <Users className="w-4 h-4 text-slate-400" /> การจัดการผู้ใช้งาน
-                </h2>
-                <p className="text-xs text-slate-400 mb-3">เพิ่ม/แก้ไข/ลบบัญชีผู้ใช้งานได้ที่หน้าจัดการผู้ใช้</p>
-                <a href="/users" className="inline-flex items-center gap-1.5 text-xs text-blue-600 font-medium hover:text-blue-700 transition-colors">
-                    ไปยังหน้าผู้ใช้งาน →
-                </a>
-            </div>
         </div>
     );
 }
