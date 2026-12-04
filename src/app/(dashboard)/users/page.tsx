@@ -265,6 +265,9 @@ export default function UsersPage() {
                     ))}
                 </div>
                 {canEditUsers && (
+                    <button type="button" className="btn" onClick={() => handleOpenModal()}><Plus className="i m" />เพิ่มผู้ใช้งาน</button>
+                )}
+                {canEditUsers && (
                     <div className="hs">
                         <button type="button" className="btn ghost sm grow" onClick={() => setShowAddExisting(true)}>เพิ่มผู้ใช้เดิมเข้าปีนี้</button>
                         {isSuperAdmin && <button type="button" className="btn ghost sm grow" onClick={() => { setUploadResults(null); setShowUploadModal(true); }}>นำเข้า CSV</button>}
