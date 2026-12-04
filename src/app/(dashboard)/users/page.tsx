@@ -243,6 +243,69 @@ export default function UsersPage() {
 
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {/* Phone view (matches the approved draft) */}
+            <div className="m2 md:hidden">
+                <div className="grid2">
+                    {ROLES.map(role => (
+                        <div key={role} className="kpi">
+                            <span className="sm t2">{ROLES_CONFIG[role].label}</span>
+                            <b className="num">{users.filter(u => normalizeRole(u.role) === role).length}</b>
+                            <span className="sm t3">{ROLES_CONFIG[role].desc}</span>
+                        </div>
+                    ))}
+                </div>
+                <div className="field tx">
+                    <svg className="i m" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-5-5" /></svg>
+                    <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="ค้นหาชื่อหรือชื่อผู้ใช้" className="grow" style={{ background: "transparent", border: 0, outline: 0, minWidth: 0 }} />
+                </div>
+                <div className="chips">
+                    <button type="button" className={cn("chip", deptFilter === "all" && "on")} onClick={() => setDeptFilter("all")}>ทุกหน่วยงาน</button>
+                    {dbDepartments.map((d: any) => (
+                        <button type="button" key={d.id} className={cn("chip", deptFilter === d.id && "on")} onClick={() => setDeptFilter(d.id)}>{d.name}</button>
+                    ))}
+                </div>
+                {canEditUsers && (
+                    <div className="hs">
+                        <button type="button" className="btn ghost sm grow" onClick={() => setShowAddExisting(true)}>เพิ่มผู้ใช้เดิมเข้าปีนี้</button>
+                        {isSuperAdmin && <button type="button" className="btn ghost sm grow" onClick={() => { setUploadResults(null); setShowUploadModal(true); }}>นำเข้า CSV</button>}
+                    </div>
+                )}
+                {isLoading ? (
+                    <div className="card sm t3" style={{ textAlign: "center", padding: 32 }}>กำลังโหลดข้อมูล...</div>
+                ) : users.length === 0 ? (
+                    <div className="card sm t3" style={{ textAlign: "center", padding: 32 }}>ยังไม่มีผู้ใช้งานในระบบ</div>
+                ) : (
+                    <div className="list">
+                        {filteredUsers.map((user, i) => {
+                            const role = normalizeRole(user.role);
+                            const canManage = canEditUsers && (isSuperAdmin || user.role !== "SUPER_ADMIN");
+                            const colors = ["#7c3aed", "#2563eb", "#0d9488", "#db2777", "#ea580c", "#64748b"];
+                            return (
+                                <div key={user.id} className="item" style={{ alignItems: "flex-start" }}>
+                                    <button type="button" disabled={!canManage} onClick={() => handleOpenModal(user)} className="hs grow" style={{ textAlign: "left", background: "none", border: 0, padding: 0, alignItems: "flex-start", cursor: canManage ? "pointer" : "default" }}>
+                                        <span className="avatar" style={{ background: colors[i % colors.length], width: 42, height: 42, fontSize: 16 }}>{(user.name || "?").trim().charAt(0)}</span>
+                                        <span className="grow" style={{ display: "block" }}>
+                                            <span className="h3 sm" style={{ display: "block" }}>{user.name}{user.access === "view" && <span className="badge warn" style={{ marginLeft: 6 }}>ดูอย่างเดียว</span>}</span>
+                                            <span className="xs t3" style={{ display: "block" }}>@{user.username} · {user.department?.name || "ไม่ระบุ"}{user.subDepartment ? ` (${user.subDepartment})` : ""}</span>
+                                            {(user.email || user.phoneNumber || user.facebook) && <span className="xs t3" style={{ display: "block", wordBreak: "break-all" }}>{[user.email, user.phoneNumber, user.facebook].filter(Boolean).join(" · ")}</span>}
+                                            {user.years && role !== "SUPER_ADMIN" && <span className="xs t3" style={{ display: "block" }}>ปีที่เข้าได้: {user.years.map((y: { thaiYear: number }) => y.thaiYear).sort().join(", ") || "-"}</span>}
+                                            <span className="xs t3" style={{ display: "block" }}>สร้างเมื่อ {new Date(user.createdAt).toLocaleDateString("th-TH")}</span>
+                                        </span>
+                                    </button>
+                                    <span className="hs" style={{ gap: 6, flexDirection: "column", alignItems: "flex-end" }}>
+                                        <span className={cn("badge", role === "SUPER_ADMIN" ? "warn" : "")}>{ROLES_CONFIG[role].label}</span>
+                                        {canManage && <button type="button" aria-label={`นำออกจากปี ${selectedYear}`} className="ibtn" style={{ width: 36, height: 36, color: "#b91c1c", background: "#fee2e2" }} onClick={() => handleDelete(user.id, user.name)}><Trash2 className="i m" /></button>}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+                <p className="xs t3" style={{ textAlign: "center" }}>สิทธิ์ หน่วยงาน และตำแหน่งในหน้านี้เป็นของปีทำงานที่เลือกเท่านั้น</p>
+                {canEditUsers && <button type="button" aria-label="เพิ่มผู้ใช้งาน" className="mfab" onClick={() => handleOpenModal()}><Plus className="i" /></button>}
+            </div>
+
+            <div className="hidden md:block space-y-6">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -430,6 +493,8 @@ export default function UsersPage() {
                         </tbody>
                     </table>
                 </div>
+            </div>
+
             </div>
 
             {/* Form Modal */}
