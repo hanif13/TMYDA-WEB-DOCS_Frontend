@@ -67,6 +67,7 @@ export default function MediaCalendarPage() {
     const [creating, setCreating] = useState<Date | null>(null);
     const [editing, setEditing] = useState<MediaPost | null>(null);
     const [now, setNow] = useState(() => new Date());
+    const [mDay, setMDay] = useState(() => startOfDay(new Date()));
     const scroller = useRef<HTMLDivElement>(null);
 
     const [from, to] = useMemo(() => rangeOf(view, anchor), [view, anchor]);
@@ -103,6 +104,73 @@ export default function MediaCalendarPage() {
 
     return (
         <div className="space-y-4">
+            {/* Phone view (matches the approved redesign, board F2) */}
+            <div className="m2 md:hidden">
+                <div className="stack" style={{ gap: 2 }}>
+                    <Link href="/media-review" className="xs t3">‹ ตรวจงานสื่อประชาสัมพันธ์</Link>
+                    <div className="h1" style={{ fontSize: 22 }}>ปฏิทินโพสต์</div>
+                    <div className="sm t3">กรอบสีส้ม = ช่องทางเดียวกันห่างกันไม่ถึง 2 ชม.</div>
+                </div>
+                <div className="sec">
+                    <button type="button" className="ibtn" aria-label="ก่อนหน้า" onClick={() => step(-1)}><ChevronLeft className="i m" /></button>
+                    <div className="h3" style={{ textAlign: "center" }}>{title}</div>
+                    <button type="button" className="ibtn" aria-label="ถัดไป" onClick={() => step(1)}><ChevronRight className="i m" /></button>
+                </div>
+                <div className="seg">
+                    {(["month", "week", "day"] as View[]).map(v => (
+                        <button type="button" key={v} onClick={() => setView(v)} style={{ height: 36, border: 0, borderRadius: 9, fontSize: 13, background: view === v ? "#fff" : "transparent", fontWeight: view === v ? 600 : 400, boxShadow: view === v ? "0 1px 3px rgba(15,23,42,.12)" : "none" }}>{v === "month" ? "เดือน" : v === "week" ? "สัปดาห์" : "วัน"}</button>
+                    ))}
+                </div>
+                {(() => {
+                    const strip = view === "month" ? Array.from({ length: 42 }, (_, i) => addDays(from, i)) : days;
+                    const sel = strip.some(d => sameDay(d, mDay)) ? mDay : (strip.find(d => sameDay(d, now)) ?? strip[0]);
+                    const list = sel ? onDay(sel) : [];
+                    const allChannels = Array.from(new Set((items ?? []).flatMap(p => p.channels)));
+                    return (
+                        <>
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0,1fr))", gap: 4 }}>
+                                {view !== "day" && WEEKDAYS.map(w => <span key={w} className="xs t3" style={{ textAlign: "center" }}>{w}</span>)}
+                                {strip.map(d => {
+                                    const on = sel && sameDay(d, sel);
+                                    const has = onDay(d).length > 0;
+                                    const out = view === "month" && d.getMonth() !== anchor.getMonth();
+                                    return (
+                                        <button type="button" key={d.toISOString()} onClick={() => setMDay(d)} style={{ height: 44, border: on ? 0 : "1px solid #e2e8f0", borderRadius: 12, background: on ? "#2563eb" : "#fff", color: on ? "#fff" : out ? "#cbd5e1" : "#0f172a", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontWeight: sameDay(d, now) ? 700 : 500, gridColumn: view === "day" ? "1 / -1" : undefined }}>
+                                            <span style={{ fontSize: 14 }}>{view === "day" ? thDay(d, { weekday: "long", day: "numeric", month: "short" }) : d.getDate()}</span>
+                                            <i style={{ width: 5, height: 5, borderRadius: "50%", background: has ? (on ? "#fff" : "#d97706") : "transparent" }} />
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {allChannels.length > 0 && (
+                                <div className="chips">
+                                    <button type="button" className={`chip${channel === "" ? " on" : ""}`} onClick={() => setChannel("")}>ทุกช่องทาง</button>
+                                    {allChannels.map(c => <button type="button" key={c} className={`chip${channel === c ? " on" : ""}`} onClick={() => setChannel(c)}>{c}</button>)}
+                                </div>
+                            )}
+                            {sel && <div className="sec"><div className="h3">{thDay(sel, { weekday: "long", day: "numeric", month: "short" })}</div>{submitter && <button type="button" className="btn ghost sm" onClick={() => { const d = new Date(sel); d.setHours(10, 0, 0, 0); createAt(d); }}><Plus className="i s" />เพิ่ม</button>}</div>}
+                            {!items ? <div className="card sm t3" style={{ textAlign: "center" }}>กำลังโหลด…</div> : list.length === 0 ? (
+                                <div className="card sm t3" style={{ textAlign: "center" }}>ไม่มีโพสต์{submitter ? " · กด เพิ่ม เพื่อส่งตรวจงานในวันนี้" : ""}</div>
+                            ) : (
+                                <div className="list">
+                                    {list.map(p => (
+                                        <button type="button" key={p.id} className="item" style={{ width: "100%", textAlign: "left", background: "#fff", border: 0, cursor: "pointer", boxShadow: clashes.has(p.id) ? "inset 3px 0 0 #f59e0b" : undefined }} onClick={() => openPost(p)}>
+                                            <span className="grow" style={{ display: "block" }}>
+                                                <span className="h3 sm" style={{ display: "block" }}>{timeOnly(p.publishAt)} · {p.title}</span>
+                                                <span className="xs t3" style={{ display: "block" }}>{p.department} · {p.channels.join(", ")}</span>
+                                            </span>
+                                            {clashes.has(p.id) && <AlertTriangle className="i m" style={{ color: "#d97706" }} />}
+                                            <span className={`badge ${p.status === "pending" ? "warn" : p.status === "published" ? "ok" : ""}`}>{STATUS[p.status].label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </>
+                    );
+                })()}
+            </div>
+
+            <div className="hidden md:block space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <Link href="/media-review" className="text-xs font-semibold text-slate-500 hover:text-slate-700 flex items-center gap-1"><ArrowLeft className="w-3.5 h-3.5" />ตรวจงานสื่อประชาสัมพันธ์</Link>
@@ -214,6 +282,8 @@ export default function MediaCalendarPage() {
                     <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded ring-2 ring-amber-400" />ช่วงเวลาใกล้กันในช่องทางเดียวกัน</span>
                     <span className="ml-auto">{shown.length} โพสต์ในช่วงนี้</span>
                 </div>
+            </div>
+
             </div>
 
             {summary && (

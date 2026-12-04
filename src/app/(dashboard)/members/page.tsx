@@ -703,7 +703,7 @@ export default function MembersPage() {
 
                             <div className="space-y-2">
                                 <label className="text-sm font-bold text-slate-700">สถานะ</label>
-                                <div className="grid grid-cols-3 gap-2">
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                     {Object.entries(STATUS_CONFIG).map(([key, config]) => {
                                         const SIcon = config.icon;
                                         return (
