@@ -614,6 +614,38 @@ export const getActivityLogs = async (params: { page?: number; limit?: number; u
 // EVENTS / CALENDAR API
 // ==========================================
 
+export type CalendarPerson = { id: string; name: string };
+export type CalendarEvent = {
+    id: string;
+    title: string;
+    departmentId: string | null;
+    date: string;
+    endDate?: string | null;
+    location?: string | null;
+    description?: string | null;
+    color?: string | null;
+    thaiYear: number;
+    /** "unit" = ปฏิทินหน่วยงาน · "private" = owner + people it is shared with */
+    visibility: "unit" | "private";
+    department?: { id: string; name: string; theme?: string } | null;
+    createdBy?: CalendarPerson | null;
+    isMine: boolean;
+    sharedWithMe: boolean;
+    canEdit: boolean;
+    sharedWith: CalendarPerson[];
+    /** my own reminders, minutes before the start (0 = at the start) */
+    myReminders: number[];
+};
+export type EventInput = {
+    title: string;
+    date: string;
+    endDate?: string | null;
+    location?: string | null;
+    description?: string | null;
+    color?: string | null;
+    reminders?: number[];
+};
+
 export async function fetchEvents(params?: { year?: number; departmentId?: string; from?: string; to?: string }) {
     const query = new URLSearchParams();
     if (params?.year) query.append('year', params.year.toString());
@@ -621,45 +653,32 @@ export async function fetchEvents(params?: { year?: number; departmentId?: strin
     if (params?.from) query.append('from', params.from);
     if (params?.to) query.append('to', params.to);
     const qs = query.toString() ? `?${query.toString()}` : '';
-    return apiFetch<any[]>(`/events${qs}`);
+    return apiFetch<CalendarEvent[]>(`/events${qs}`);
 }
 
-export async function createEvent(data: {
-    title: string;
-    departmentId: string;
-    date: string;
-    endDate?: string;
-    location?: string;
-    description?: string;
-    color?: string;
-    thaiYear?: number;
-}) {
-    return apiFetch<any>('/events', {
-        method: 'POST',
-        body: JSON.stringify(data),
-    });
+/** Unit calendar event (needs calendar.edit). */
+export async function createEvent(data: EventInput & { departmentId: string; thaiYear?: number }) {
+    return apiFetch<CalendarEvent>('/events', { method: 'POST', body: JSON.stringify(data) });
 }
 
-export async function updateEvent(id: string, data: Partial<{
-    title: string;
-    departmentId: string;
-    date: string;
-    endDate: string;
-    location: string;
-    description: string;
-    color: string;
-}>) {
-    return apiFetch<any>(`/events/${id}`, {
-        method: 'PATCH',
-        body: JSON.stringify(data),
-    });
+export async function updateEvent(id: string, data: Partial<EventInput & { departmentId: string }>) {
+    return apiFetch<CalendarEvent>(`/events/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
 }
 
 export async function deleteEvent(id: string) {
-    return apiFetch<any>(`/events/${id}`, {
-        method: 'DELETE',
-    });
+    return apiFetch<any>(`/events/${id}`, { method: 'DELETE' });
 }
+
+/** Private event: only me and the people in shareWith see it. */
+export const createPersonalEvent = (data: EventInput & { shareWith?: string[] }) =>
+    apiFetch<CalendarEvent>('/events/personal', { method: 'POST', body: JSON.stringify(data) });
+export const updatePersonalEvent = (id: string, data: Partial<EventInput & { shareWith: string[] }>) =>
+    apiFetch<CalendarEvent>(`/events/personal/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+/** Owner: delete for everyone. Someone it was shared with: remove it from my calendar only. */
+export const deletePersonalEvent = (id: string) => apiFetch<any>(`/events/personal/${id}`, { method: 'DELETE' });
+/** My own reminders for any event I can see. */
+export const setEventReminders = (id: string, reminders: number[]) =>
+    apiFetch<CalendarEvent>(`/events/${id}/reminders`, { method: 'PUT', body: JSON.stringify({ reminders }) });
 
 // ==========================================
 // MEMBERS (สมาชิก) API
