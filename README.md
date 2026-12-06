@@ -81,6 +81,7 @@ npm run dev          # http://localhost:3000 (ต้องรัน backend ท�
 | `NEXTAUTH_SECRET` (หรือ `AUTH_SECRET`) | กุญแจเข้ารหัส session — สุ่มยาว ๆ ห้ามเปิดเผย |
 | `NEXTAUTH_URL` | URL ของเว็บนี้ เช่น `http://localhost:3000` |
 | `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL ของเว็บ 1 (ลิงก์ "ดูหน้าเว็บ" และหน้าสมัครสมาชิก) |
+| `PROXY_SHARED_SECRET` | รหัสลับเดียวกับใน Railway — ส่ง IP จริงของผู้เข้าสู่ระบบให้ API (ไม่ตั้ง = ไม่ส่ง; ห้ามขึ้นต้นด้วย `NEXT_PUBLIC_`) |
 
 ## ความปลอดภัย
 - Security headers ทุกหน้า (`next.config.ts`): ห้ามเว็บอื่นฝังหน้านี้ใน iframe (`frame-ancestors 'self'`), `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS, ไม่มี `X-Powered-By`

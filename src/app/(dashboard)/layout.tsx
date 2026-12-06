@@ -4,6 +4,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { MobileTables } from "@/components/layout/MobileTables";
 import { WorkingYearGuard } from "@/components/WorkingYearGuard";
+import { FileSessionSync } from "@/components/FileSessionSync";
 import { useState } from "react";
 
 export default function DashboardLayout({
@@ -20,6 +21,7 @@ export default function DashboardLayout({
 
   return (
     <WorkingYearGuard>
+      <FileSessionSync />
       <div className="flex h-screen overflow-hidden relative">
         <Sidebar 
           isOpen={isMobileOpen} 

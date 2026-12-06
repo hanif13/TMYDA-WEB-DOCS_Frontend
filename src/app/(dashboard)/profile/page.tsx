@@ -15,7 +15,7 @@ const ROLE_CONFIG: Record<string, { label: string; color: string; bgColor: strin
 };
 
 export default function ProfilePage() {
-    const { data: session } = useSession();
+    const { data: session, update: updateSession } = useSession();
     const user = session?.user as any;
     const role = user?.role || "USER";
     const roleConfig = ROLE_CONFIG[role] || ROLE_CONFIG.USER;
@@ -101,8 +101,10 @@ export default function ProfilePage() {
 
         setSubmitting(true);
         try {
-            await changePassword({ currentPassword, newPassword });
-            toast.success("เปลี่ยนรหัสผ่านสำเร็จ ✅");
+            const r = await changePassword({ currentPassword, newPassword });
+            // other devices are signed out; keep this one signed in with the new token
+            if (r?.token) await updateSession({ accessToken: r.token });
+            toast.success("เปลี่ยนรหัสผ่านสำเร็จ — อุปกรณ์อื่นจะต้องเข้าสู่ระบบใหม่ ✅");
             setCurrentPassword("");
             setNewPassword("");
             setConfirmPassword("");

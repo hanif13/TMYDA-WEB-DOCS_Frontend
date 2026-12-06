@@ -6,6 +6,9 @@ import { signOut } from "next-auth/react";
  */
 export async function logout() {
     try {
+        // drop the cookie that opens private files in this browser
+        const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+        await fetch(`${api}/api/auth/file-session`, { method: "DELETE", credentials: "include" }).catch(() => {});
         await signOut({ redirect: false });
     } finally {
         window.location.assign("/login");
