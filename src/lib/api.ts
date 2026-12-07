@@ -934,7 +934,10 @@ export const fetchSigners = (type?: string) => apiFetch<Signer[]>(`/users/signer
 
 // ─── Approval set-up per year (SUPER_ADMIN edits) ───
 export type FlowPosition = { unit: string; position: string };
-export type FlowStep = { key: string; title: string; by: "unit_head" | "positions" | "role"; role?: string; positions: FlowPosition[] };
+/** by "person": one named account (userId) approves the step and their name is printed in its box */
+export type FlowStep = { key: string; title: string; by: "unit_head" | "positions" | "role" | "person"; role?: string; positions: FlowPosition[]; userId?: string };
+/** someone working in the year who can be named on a step; rights = their approval permissions that year */
+export type FlowPerson = { id: string; name: string; unit: string | null; position: string | null; viewOnly: boolean; hasSignature: boolean; superAdmin: boolean; rights: string[] };
 export type FlowTypeConf = { mode: "chain" | "signer" | "direct"; steps: FlowStep[]; signerPositions: FlowPosition[] };
 export type FlowConfig = { types: Record<string, FlowTypeConf>; unitHeads: Record<string, string[]> };
 export type FlowSettings = {
@@ -944,6 +947,7 @@ export type FlowSettings = {
     defaults: Record<string, FlowTypeConf>;
     types: { id: string; label: string }[];
     roles: { role: string; label: string; defaultTitle: string; permission: string }[];
+    people: FlowPerson[];
     units: { name: string; positions: string[] }[];
     savedYears: number[];
 };

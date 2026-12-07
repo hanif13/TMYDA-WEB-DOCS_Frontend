@@ -4,15 +4,15 @@
 // sign letters is chosen from the year's positions (unit → position, as set in โครงสร้างหน่วยงาน),
 // because each year's structure can differ. A year with nothing saved uses the original
 // permission-based flow. Stored by the backend in lib/docflow-config.ts.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "react-hot-toast";
-import { ArrowDown, ArrowUp, Copy, Crown, FileSignature, Info, Loader, Plus, RotateCcw, Save, ShieldAlert, Trash2, Workflow } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, Crown, FileSignature, Info, Loader, Plus, RotateCcw, Save, Search, ShieldAlert, Trash2, UserRound, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useYear } from "@/context/YearContext";
 import {
     apiErrorMessage, fetchFlowSettings, resetFlowSettings, saveFlowSettings,
-    type FlowConfig, type FlowPosition, type FlowSettings, type FlowStep, type FlowTypeConf,
+    type FlowConfig, type FlowPerson, type FlowPosition, type FlowSettings, type FlowStep, type FlowTypeConf,
 } from "@/lib/api";
 
 type Unit = { name: string; positions: string[] };
@@ -78,6 +78,82 @@ function PositionPicker({ units, value, onChange, emptyText }: { units: Unit[]; 
                         <button key={`${p.unit}/${p.position}`} type="button" onClick={() => toggle(p.unit, p.position)} title="กดเพื่อเอาออก"
                             className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">{p.unit} · {p.position} ✕</button>
                     ))}
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** Short names of the approval rights a person holds that year. */
+const RIGHT_LABEL: Record<string, string> = {
+    "approve.unit_head": "หัวหน้าหน่วย", "approve.secretary": "เลขาฯ", "approve.finance": "การเงิน",
+    "approve.office_director": "ผอ.สำนัก", "approve.director": "ผอ.กลุ่ม", "documents.sign": "ลงนาม", all: "ทุกสิทธิ์",
+};
+
+/** Search and pick one account of the year; shows each person's unit, position and approval rights. */
+function PersonPicker({ people, value, onChange, preferRight }: { people: FlowPerson[]; value?: string; onChange: (id: string) => void; preferRight?: string }) {
+    const [open, setOpen] = useState(false);
+    const [q, setQ] = useState("");
+    const box = useRef<HTMLDivElement>(null);
+    const picked = people.find(p => p.id === value);
+    useEffect(() => {
+        if (!open) return;
+        const close = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+        document.addEventListener("mousedown", close);
+        return () => document.removeEventListener("mousedown", close);
+    }, [open]);
+    const list = useMemo(() => {
+        const s = q.trim().toLowerCase();
+        const holds = (p: FlowPerson) => !!preferRight && (p.rights.includes(preferRight) || p.rights.includes("all"));
+        return people
+            .filter(p => !s || [p.name, p.unit, p.position].some(x => (x ?? "").toLowerCase().includes(s)))
+            // people who already hold this step's right first
+            .sort((a, b) => Number(holds(b)) - Number(holds(a)));
+    }, [people, q, preferRight]);
+    const rights = (p: FlowPerson) => p.superAdmin ? ["ผู้ดูแลระบบ"] : p.rights.map(r => RIGHT_LABEL[r] ?? r);
+
+    return (
+        <div ref={box} className="relative w-full">
+            <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+                className={cn("flex w-full items-center gap-2 rounded-lg border bg-white px-3 py-2 text-left text-sm", value && !picked ? "border-amber-300" : "border-slate-200 hover:border-blue-300")}>
+                <UserRound className="h-4 w-4 shrink-0 text-slate-400" />
+                {picked ? (
+                    <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-slate-800">{picked.name}</span>
+                        <span className="block truncate text-[11px] text-slate-500">{[picked.position, picked.unit].filter(Boolean).join(" · ") || "ไม่ระบุตำแหน่ง"}{!picked.hasSignature && " · ยังไม่อัปโหลดลายเซ็น"}</span>
+                    </span>
+                ) : <span className={cn("flex-1", value ? "font-semibold text-amber-700" : "text-slate-400")}>{value ? "ผู้ที่เลือกไว้ไม่อยู่ในปีนี้แล้ว — เลือกใหม่" : "เลือกผู้อนุมัติ…"}</span>}
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+            </button>
+            {open && (
+                <div className="absolute left-0 right-0 z-30 mt-1 rounded-xl border border-slate-200 bg-white shadow-xl">
+                    <div className="relative border-b border-slate-100 p-2">
+                        <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <input autoFocus value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}
+                            placeholder="ค้นหาชื่อ หน่วยงาน หรือตำแหน่ง" aria-label="ค้นหาผู้อนุมัติ"
+                            className="w-full rounded-lg border border-slate-200 py-2 pl-8 pr-3 text-sm outline-none focus:border-blue-400" />
+                    </div>
+                    <ul className="max-h-72 overflow-y-auto py-1">
+                        {list.length === 0 && <li className="px-3 py-2.5 text-sm text-slate-400">ไม่พบรายชื่อ</li>}
+                        {list.map(p => (
+                            <li key={p.id}>
+                                <button type="button" disabled={p.viewOnly} onClick={() => { onChange(p.id); setOpen(false); setQ(""); }}
+                                    title={p.viewOnly ? "บัญชีนี้มีสิทธิ์แค่ดูในปีนี้ อนุมัติไม่ได้" : undefined}
+                                    className={cn("flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40", p.id === value && "bg-blue-50")}>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-sm font-semibold text-slate-800">{p.name}</span>
+                                        <span className="block text-[11px] text-slate-500">{[p.position, p.unit].filter(Boolean).join(" · ") || "ไม่ระบุตำแหน่ง"}{p.viewOnly && " · ดูอย่างเดียว"}</span>
+                                        <span className="mt-1 flex flex-wrap gap-1">
+                                            {rights(p).length ? rights(p).map(r => <span key={r} className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">{r}</span>)
+                                                : <span className="text-[10px] text-slate-400">ยังไม่มีสิทธิ์อนุมัติ</span>}
+                                            {!p.hasSignature && <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">ยังไม่มีลายเซ็น</span>}
+                                        </span>
+                                    </span>
+                                    {p.id === value && <Check className="mt-1 h-4 w-4 shrink-0 text-blue-600" />}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             )}
         </div>
@@ -234,22 +310,23 @@ export default function DocumentFlowPage() {
                                             </div>
                                             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                                                 <span className="text-xs font-semibold text-slate-500">ผู้อนุมัติ:</span>
-                                                {st.key === "unit_head"
-                                                    ? <span className="text-xs font-semibold text-violet-700">หัวหน้าหน่วยงานของผู้ขอ (ตามตำแหน่งหัวหน้าหน่วยด้านบน)</span>
-                                                    : (
-                                                        <select value={st.by === "positions" ? "positions" : `role:${st.role}`} aria-label="ผู้อนุมัติขั้นนี้"
-                                                            onChange={e => {
-                                                                const v = e.target.value;
-                                                                if (v === "positions") setStep(type, i, { by: "positions", key: isTransfer ? "transfer" : st.by === "positions" ? st.key : newKey(), role: undefined });
-                                                                else { const role = v.slice(5); setStep(type, i, { by: "role", role, key: isTransfer ? "transfer" : role, positions: [] }); }
-                                                            }}
-                                                            className="w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold sm:w-auto">
-                                                            <option value="positions">ตำแหน่งที่เลือก</option>
-                                                            {data.roles.filter(r => isTransfer ? r.role === "transfer" : r.role !== "transfer")
-                                                                .filter(r => r.role === st.role || isTransfer || !conf.steps.some(x => x.by === "role" && x.role === r.role))
-                                                                .map(r => <option key={r.role} value={`role:${r.role}`}>แบบเดิม: {r.label}</option>)}
-                                                        </select>
-                                                    )}
+                                                <select value={st.by === "person" ? "person" : st.by === "unit_head" ? "unit_head" : st.by === "positions" ? "positions" : `role:${st.role}`} aria-label="ผู้อนุมัติขั้นนี้"
+                                                    onChange={e => {
+                                                        const v = e.target.value;
+                                                        const ownKey = isTransfer ? "transfer" : st.key.startsWith("p_") ? st.key : newKey();
+                                                        if (v === "person") setStep(type, i, { by: "person", key: ownKey, role: undefined, positions: [], userId: st.userId });
+                                                        else if (v === "unit_head") setStep(type, i, { by: "unit_head", key: "unit_head", role: undefined, positions: [], userId: undefined });
+                                                        else if (v === "positions") setStep(type, i, { by: "positions", key: ownKey, role: undefined, userId: undefined });
+                                                        else { const role = v.slice(5); setStep(type, i, { by: "role", role, key: isTransfer ? "transfer" : role, positions: [], userId: undefined }); }
+                                                    }}
+                                                    className="w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold sm:w-auto">
+                                                    <option value="person">เลือกเป็นรายบุคคล (ชื่อขึ้นในเอกสาร)</option>
+                                                    {!isTransfer && (st.key === "unit_head" || !hasHead) && <option value="unit_head">หัวหน้าหน่วยงานของผู้ขอ (ตามตำแหน่งหัวหน้าหน่วยด้านบน)</option>}
+                                                    <option value="positions">ตำแหน่งที่เลือก</option>
+                                                    {data.roles.filter(r => isTransfer ? r.role === "transfer" : r.role !== "transfer")
+                                                        .filter(r => r.role === st.role || isTransfer || !conf.steps.some(x => x.by === "role" && x.role === r.role))
+                                                        .map(r => <option key={r.role} value={`role:${r.role}`}>แบบเดิม: {r.label}</option>)}
+                                                </select>
                                             </div>
                                             {st.by === "positions" && (
                                                 <div className="mt-2 rounded-lg border border-slate-100 bg-white p-2.5">
@@ -257,11 +334,21 @@ export default function DocumentFlowPage() {
                                                 </div>
                                             )}
                                             {st.by === "role" && <p className="mt-1 text-[11px] text-slate-400">{roleLabel(st.role)}</p>}
+                                            {st.by === "person" && (
+                                                <div className="mt-2 space-y-1">
+                                                    <PersonPicker people={data.people} value={st.userId} onChange={id => setStep(type, i, { userId: id })}
+                                                        preferRight={isTransfer ? "approve.finance" : st.key === "unit_head" ? "approve.unit_head" : undefined} />
+                                                    <p className="text-[11px] text-slate-400">เฉพาะคนนี้อนุมัติขั้นนี้ได้ และชื่อ-ตำแหน่งของเขาจะพิมพ์ในช่องลงนามของเอกสารตั้งแต่ร่าง</p>
+                                                </div>
+                                            )}
+                                            {st.by === "unit_head" && <p className="mt-1 text-[11px] text-violet-700">หัวหน้าหน่วยงานของผู้ขอ — ตามตำแหน่งที่เลือกในส่วน &quot;ตำแหน่งหัวหน้าหน่วยงาน&quot; ด้านบน</p>}
                                         </li>
                                     );
                                 })}
                             </ol>
                             <div className="mt-3 flex flex-wrap gap-2">
+                                <button type="button" onClick={() => add({ key: newKey(), title: "ผู้อนุมัติ", by: "person", positions: [] })}
+                                    className="flex items-center gap-1 rounded-lg border border-dashed border-indigo-300 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50"><Plus className="h-3.5 w-3.5" />เพิ่มขั้น (เลือกคน)</button>
                                 <button type="button" onClick={() => add({ key: newKey(), title: "ผู้อนุมัติ", by: "positions", positions: [] })}
                                     className="flex items-center gap-1 rounded-lg border border-dashed border-blue-300 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50"><Plus className="h-3.5 w-3.5" />เพิ่มขั้น (เลือกตำแหน่ง)</button>
                                 {!hasHead && <button type="button" onClick={() => setSteps(type, [{ key: "unit_head", title: "หัวหน้าหน่วยงาน (ผู้เห็นชอบ)", by: "unit_head", positions: [] }, ...conf.steps])}
