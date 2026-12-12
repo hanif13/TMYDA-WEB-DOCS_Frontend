@@ -824,6 +824,15 @@ export const fetchSiteCategories = () => apiFetch<Record<string, string[]>>("/si
 export const putSiteCategories = (type: string, items: string[]) => apiFetch<string[]>(`/site/categories/${encodeURIComponent(type)}`, jsonBody("PUT", { items }));
 export const renameSiteCategory = (type: string, from: string, to: string) => apiFetch<string[]>(`/site/categories/${encodeURIComponent(type)}/rename`, jsonBody("POST", { from, to }));
 export const deleteSiteCategory = (type: string, name: string) => apiFetch<string[]>(`/site/categories/${encodeURIComponent(type)}/delete`, jsonBody("POST", { name }));
+
+// ─── Video programmes (รายการ) and their ordered episodes (ตอน) ───
+export type VideoProgram = { name: string; episodes: string[] };
+export const fetchVideoPrograms = () => apiFetch<VideoProgram[]>("/site/video-programs");
+export const putVideoPrograms = (programs: VideoProgram[]) => apiFetch<VideoProgram[]>("/site/video-programs", jsonBody("PUT", { programs }));
+export const renameVideoProgram = (program: string, to: string, episode?: string) => apiFetch<VideoProgram[]>("/site/video-programs/rename", jsonBody("POST", { program, episode, to }));
+export const deleteVideoProgram = (program: string, episode?: string) => apiFetch<VideoProgram[]>("/site/video-programs/delete", jsonBody("POST", { program, episode }));
+export const videoEpisodesFromTags = (program: string, dryRun: boolean) =>
+    apiFetch<{ newEpisodes: string[]; placed: number; videos: number; programs: VideoProgram[] }>("/site/video-programs/episodes-from-tags", jsonBody("POST", { program, dryRun }));
 /** Move a post between the news page and the knowledge pages (web 1). */
 export const moveNewsToKnowledge = (id: string, category: string) =>
     apiFetch<{ ok: true; id: string; slug: string }>(`/site/news/${id}/move`, jsonBody("POST", { category }));

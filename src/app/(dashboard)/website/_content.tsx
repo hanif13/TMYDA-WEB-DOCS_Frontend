@@ -12,14 +12,15 @@ import { ConfirmDelete, ImagePicker, Modal, PUBLIC_SITE_URL, StatusPill, formatT
 import { Field, LinesInput, PdfPicker, RowsEditor, TagsInput, TonePicker, errMsg, type RowCol } from "./_editors";
 import { CategoryManager, CategoryPicker, TagPicker, useCategories } from "./_categories";
 import { ARTICLE_ICONS } from "./_icons";
-import { Tags } from "lucide-react";
+import { ProgramEpisodePicker, ProgramManager, reloadPrograms, usePrograms } from "./_programs";
+import { ListOrdered, Tags } from "lucide-react";
 
 export type Option = { value: string; label: string };
 export type FieldDef = {
     /** title | slug | category | coverUrl | fileUrl | date | data.<key> */
     path: string;
     label: string;
-    kind: "text" | "textarea" | "longtext" | "number" | "date" | "select" | "tags" | "lines" | "image" | "pdf" | "tone" | "rows" | "images" | "categories" | "icon" | "heading";
+    kind: "text" | "textarea" | "longtext" | "number" | "date" | "select" | "tags" | "lines" | "image" | "pdf" | "tone" | "rows" | "images" | "categories" | "icon" | "heading" | "program";
     /** kind "categories": which managed list (qa, recommended, book, video, partner) */
     catType?: string;
     /** kind "tags": suggest tags already used by this content type */
@@ -47,6 +48,8 @@ export type ContentConfig = {
     filter?: { path: string; label: string; options: Option[] };
     /** managed categories (filter + จัดการหมวดหมู่ button) */
     categories?: { type: string; label: string };
+    /** videos: programmes (รายการ) and ordered episodes (ตอน) — filter + จัดการรายการและตอน button */
+    programs?: boolean;
     emptyHint?: string;
 };
 
@@ -121,6 +124,9 @@ function FieldInput({ def, form, setForm }: { def: FieldDef; form: FormState; se
                 </Field>
             );
         // article topics follow the subcategory picked in the form (article:<category>)
+        // videos: one programme (data.program) and optionally one of its episodes (data.episode)
+        case "program": return <ProgramEpisodePicker program={form.data.program ?? ""} episode={form.data.episode ?? ""}
+            onChange={v => setForm(s => ({ ...s, data: { ...s.data, program: v.program, episode: v.episode } }))} />;
         case "categories": return <CategoryPicker type={def.catType?.startsWith("article:") ? `article:${form.category}` : def.catType ?? ""} label={def.label} value={value ?? []} onChange={set} canManage />;
         case "tags": return def.tagType
             ? <TagPicker type={def.tagType} label={def.label} value={value ?? []} onChange={set} />
@@ -238,6 +244,9 @@ export function ContentManager({ cfg, onCount, toast }: { cfg: ContentConfig; on
     const [editing, setEditing] = useState<SiteContent | "new" | null>(null);
     const [deleting, setDeleting] = useState<SiteContent | null>(null);
     const [managing, setManaging] = useState(false);
+    const [managingPrograms, setManagingPrograms] = useState(false);
+    const [programFilter, setProgramFilter] = useState("");
+    const programs = usePrograms();
     const catList = useCategories(cfg.categories?.type ?? "");
     const catsOf = (i: SiteContent): string[] => i.data?.categories?.length ? i.data.categories : i.category ? [i.category] : [];
 
@@ -249,16 +258,17 @@ export function ContentManager({ cfg, onCount, toast }: { cfg: ContentConfig; on
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cfg.type]);
     useEffect(() => { load(); }, [load]);
-    useEffect(() => { setSearch(""); setFilter(""); }, [cfg]);
+    useEffect(() => { setSearch(""); setFilter(""); setProgramFilter(""); }, [cfg]);
 
     const items = useMemo(() => (cfg.category ? all.filter(i => i.category === cfg.category) : all), [all, cfg.category]);
     useEffect(() => { onCount?.(items.length); }, [items.length, onCount]);
 
     const shown = items.filter(i =>
         (!filter || (cfg.categories ? catsOf(i).includes(filter) : getPath(toForm(i, cfg), cfg.filter!.path) === filter)) &&
+        (!programFilter || (programFilter === "-" ? !i.data?.program : i.data?.program === programFilter)) &&
         (!search || `${i.title} ${cfg.subtitle(i)}`.toLowerCase().includes(search.toLowerCase())),
     );
-    const canReorder = cfg.sortable && canEdit && !search && !filter;
+    const canReorder = cfg.sortable && canEdit && !search && !filter && !programFilter;
 
     const move = async (index: number, d: number) => {
         const j = index + d;
@@ -288,6 +298,18 @@ export function ContentManager({ cfg, onCount, toast }: { cfg: ContentConfig; on
                         <option value="">{cfg.filter.label}: ทั้งหมด</option>
                         {cfg.filter.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
+                )}
+                {cfg.programs && (
+                    <select aria-label="รายการ" value={programFilter} onChange={e => setProgramFilter(e.target.value)} className={`${inputCls} w-auto max-w-[260px] bg-slate-50/50`}>
+                        <option value="">รายการ: ทั้งหมด</option>
+                        {(programs ?? []).map(p => <option key={p.name} value={p.name}>{p.name} ({items.filter(i => i.data?.program === p.name).length})</option>)}
+                        <option value="-">ไม่อยู่ในรายการใด ({items.filter(i => !i.data?.program).length})</option>
+                    </select>
+                )}
+                {cfg.programs && canEdit && (
+                    <button onClick={() => setManagingPrograms(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                        <ListOrdered className="w-4 h-4" />จัดการรายการและตอน
+                    </button>
                 )}
                 {cfg.categories && canEdit && (
                     <button onClick={() => setManaging(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50">
@@ -350,8 +372,10 @@ export function ContentManager({ cfg, onCount, toast }: { cfg: ContentConfig; on
             </div>
             {cfg.sortable && canEdit && <p className="text-[11px] text-slate-400">ลำดับในรายการนี้คือลำดับที่แสดงบนเว็บไซต์ · ใช้ลูกศร ↑↓ เพื่อจัดลำดับ</p>}
 
+            {managingPrograms && <ProgramManager onClose={() => setManagingPrograms(false)} onChanged={load}
+                counts={(program, episode) => items.filter(i => i.data?.program === program && (episode === undefined || i.data?.episode === episode)).length} />}
             {managing && cfg.categories && <CategoryManager type={cfg.categories.type} title={cfg.categories.label} onClose={() => setManaging(false)} onChanged={load} />}
-            {editing && <ContentModal cfg={cfg} item={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={msg => { setEditing(null); toast(msg); load(); }} />}
+            {editing && <ContentModal cfg={cfg} item={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={msg => { setEditing(null); toast(msg); load(); if (cfg.programs) reloadPrograms(); }} />}
             {deleting && <ConfirmDelete text={`ลบ "${deleting.title}" ออกจากเว็บไซต์? ไฟล์และรูปที่แนบไว้จะถูกลบด้วย`} onCancel={() => setDeleting(null)}
                 onConfirm={async () => { try { await deleteSiteContent(deleting.id); toast("ลบแล้ว"); load(); } catch { toast("ลบไม่สำเร็จ", "error"); } setDeleting(null); }} />}
         </div>
